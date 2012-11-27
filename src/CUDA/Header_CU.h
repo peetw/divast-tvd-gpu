@@ -1,13 +1,16 @@
 #ifndef _HEADER_CU_H_
 #define _HEADER_CU_H_
 
+
+
 // Includes
 #include <cstdio>
 #include <iostream>
 #include <fstream>
-#include <ctime>
+//#include <time.h>
 #include <omp.h>
 #include <cuda.h>
+#include <cuda_runtime.h>
 
 // Debugging pre-processor command
 #define DEBUG false
@@ -108,10 +111,11 @@ __global__ void kernelReset( const bool*, const float*, const float*, const floa
 
 //	============================================= HYDMOD X ==================================================	//
 
-void driverHYDMODX(	const size_t, const size_t, const dim3, const dim3, const int, const float,
+void driverHYDMODX(	const dim3, const dim3, const int, const float,
 					const float, const float, const float, const float dt, const float, const float, const float,
 					const bool*, const bool*, const float*, const float*, const float*, const float*,
-					bool*, float*, float*, float*, float*, float* );
+					bool*, float*, float*, float*, float*, float*, float*, float*, float*,
+					float*, float*, float* );
 
 __global__ void HYDMODX_Predictor_Drying(	const float, const bool*, const float*, const float*, bool*,
 											float*, float* );
@@ -121,8 +125,7 @@ __global__ void HYDMODX_Predictor_Interface( const bool*, const bool*, float* );
 __global__ void HYDMODX_Predictor(	const float, const float, const float, const float, const float, const float,
 									const float, const float, const bool*, const bool*, const float*, const float*,
 									const float*, const float*, const float*, const float*, const float*,
-									const float*, float*, float*, float*,
-									const unsigned int, const unsigned int );
+									const float*, float*, float*, float* );
 
 __global__ void HYDMODX_Corrector_Drying( 	const float, const bool*, const bool*, const float*, const float*,
 											const float*, const float*, bool*, float*, float*, float* );
@@ -132,43 +135,41 @@ __global__ void HYDMODX_Corrector_Interface( const bool*, const bool*, float* );
 __global__ void HYDMODX_Corrector(	const float, const float, const float, const float, const float, const float,
 									const float, const float, const bool*, const bool*, const float*, const float*,
 									const float*, const float*, const float*, const float*, const float*,
-									const float*, const float*, const float*, const float*, float*, float*, float*,
-									const unsigned int, const unsigned int );
+									const float*, const float*, const float*, const float*,
+									float*, float*, float* );
 
-__global__ void kernelFUFV(	const bool*, const float*, const float*, const float*, const float*, float*, float*,
-							const unsigned int, const unsigned int );
+__global__ void kernelFUFV(	const bool*, const float*, const float*, const float*, const float*,
+							float*, float* );
 
 
 //	============================================= HYDMOD Y ==================================================	//
 
-void driverHYDMODY(	const size_t, const size_t, const dim3, const dim3,	const int, const float,
-					const float, const float, const float, const float, const float, const float, const float,
+void driverHYDMODY(	const dim3, const dim3, const int, const float,
+					const float, const float, const float, const float dt, const float, const float, const float,
 					const bool*, const bool*, const float*, const float*, const float*, const float*,
-					bool*, float*, float*, float*, float*, float* );
+					bool*, float*, float*, float*, float*, float*, float*, float*, float*,
+					float*, float*, float* );
 
 __global__ void HYDMODY_Predictor_Drying(	const float, const bool*, const float*, const float*,
 											bool*, float*, float* );
 
-__global__ void HYDMODY_Predictor_Interface(	const bool*, const bool*, float*,
-												const unsigned int, const unsigned int );
+__global__ void HYDMODY_Predictor_Interface(	const bool*, const bool*, float* );
 
 __global__ void HYDMODY_Predictor(	const float, const float, const float, const float, const float, const float,
 									const float, const float, const bool*, const bool*, const float*, const float*,
 									const float*, const float*, const float*, const float*, const float*,
-									const float*, float*, float*, float*,
-									const unsigned int, const unsigned int );
+									const float*, float*, float*, float* );
 
 __global__ void HYDMODY_Corrector_Drying( 	const float, const bool*, const bool*, const float*, const float*,
 											const float*, const float*, bool*, float*, float*, float* );
 
-__global__ void HYDMODY_Corrector_Interface(	const bool*, const bool*, float*,
-												const unsigned int, const unsigned int );
+__global__ void HYDMODY_Corrector_Interface(	const bool*, const bool*, float* );
 
 __global__ void HYDMODY_Corrector(	const float, const float, const float, const float, const float, const float,
 									const float, const float, const bool*, const bool*, const float*, const float*,
 									const float*, const float*, const float*, const float*, const float*,
-									const float*, const float*, const float*, const float*, float*, float*, float*,
-									const unsigned int, const unsigned int );
+									const float*, const float*, const float*, const float*,
+									float*, float*, float* );
 
 __global__ void kernelGUGV(	const bool*, const float*, const float*, const float*, const float*, float*, float*);
 
@@ -179,8 +180,9 @@ __global__ void kernelChezy(	const int, const bool*, const float*, const float*,
 
 //	============================================== TVD X ====================================================	//
 
-void driverTVDX(	const size_t, const dim3, const dim3, const float, const float, const bool*,
-					const bool*, const float*, float*, float*, float*, float*, float*, float* );
+void driverTVDX(	const dim3, const dim3, const float, const float, const bool*,
+					const bool*, const float*, const float*, const float*, const float*,
+					float*, float*, float*, float*, float*, float* );
 
 __global__ void TVDX_delta_kernel(	const bool*, const float*, const float*, const float*, float*, float*, float* );
 
@@ -200,8 +202,9 @@ __global__ void kernelTVDX( const float, const bool*, const float*, const float*
 
 //	============================================== TVD Y ====================================================	//
 
-void driverTVDY(	const size_t, const dim3, const dim3, const float, const float, const bool*,
-					const bool*, const float*, float*, float*, float*, float*, float*, float* );
+void driverTVDY(	const dim3, const dim3, const float, const float, const bool*,
+					const bool*, const float*, const float*, const float*, const float*,
+					float*, float*, float*, float*, float*, float* );
 
 __global__ void TVDY_delta_kernel(	const bool*, const float*, const float*, const float*, float*, float*, float* );
 
@@ -214,56 +217,20 @@ __global__ void TVDY_diffusion_kernel(	const bool*, const float*, const float*, 
 __global__ void TVDY_post_kernel(	const bool*, const bool*, const float*, const float*, const float*,
 									float*, float*, float* );
 
+__global__ void kernelTVDY( const float, const bool*, const float*, const float*, const float*, const float*,
+							float*, float*, float* );
 
-//	=========================================== Output data =================================================	//
 
-void calcMaxWaterLvl( const size_t, const float*, float* );
-
-void outputMonPoints(	ostream&, const size_t, const int, const int, const int, const float, const float,
-						const float, const int*, const int*, const float*, const float*, const float*, const float*,
-						float& );
-
-void outputDomain(	ostream&, const int, const int, const float, const float, const float, const bool*,
-					const float*, const float*, const float*, const float*, float& );
-
-void outputMaxWaterLvl(	ostream&, const int, const int, const float, const float*, const float* );
+//	============================================ Utilities ==================================================	//
 
 void outputDebug(	const int, const int, const float, const size_t, const unsigned int, const float, const char*,
 					const float*, const float*, const float*, const float*, const float*, const float*,
 					float*, float*, float*, float*, float*, float* );
-
-
-//	============================================ Utilities ==================================================	//
 
 void checkCUDAError( const char* );
 
 void printDimensions( const dim3, const dim3 );
 
 
-// C Declarations
-double calcElapsedTime( const struct timespec*, const struct timespec* );
-
-void outputTiming( ostream&, const char*, const double );
-
-void readFilenames( const size_t, char*, char*, char*, char*, char*, char*, char*, char* );
-
-
-
-/* OLD FORTRAN DECLARATIONS
-void active_cells_( const int*, const int*, const float*, const float*, const float*, const bool*, bool* );
-
-void time_step_( 	const int*, const int*, const float*, const float*, const float*, const float*,
-					const float*, const float*, const float*, const float*, const bool*, float* );
-
-void wetting_( const int*, const int*, const float*, const float*, const bool*, const bool*, float* );
-
-void hydbnd_(	const int*, const int*, const int*, const int*, const int*, const int*, const int*,
-				const int*, const int*, const int*, const int*, const int*, const int*, const int*,
-				const int*, const int*, const int*, const int*, const int*, const int*, const int*,
-				const float*, const float*, const float*, const float*, const float*, const float*,
-				const float*, const float*, const float*, const float*, const float*, const float*,
-				const float*, const float*, const float*, const float*, const float*, const float*,
-				const float*, const float*, const float*, const float*, float*, float*, float*, float* );
- */
 
 #endif // _HEADER_CU_H_

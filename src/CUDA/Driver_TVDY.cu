@@ -1,25 +1,12 @@
 #include "Header_CU.h"
 
 
-void driverTVDY(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
-					const float dt, const float DX, const bool* IWET_d, const bool* iact_d,
-					const float* H_d, float* etl_d, float* qxl_d, float* qyl_d,
+void driverTVDY(	const dim3 GRID, const dim3 BLOCK, const float dt, const float DX,
+					const bool* IWET_d, const bool* iact_d, const float* H_d,
+					const float* etl_d, const float* qxl_d, const float* qyl_d,
+					float* ettmp_d, float* qxtmp_d, float* qytmp_d,
 					float* etu_d, float* qxu_d, float* qyu_d )
 {
-	// Calculate constants
-	const float DTDX = dt / DX;
-
-	// Initialize shared memory amount
-	size_t shared_mem = 0;
-
-	// Initialize device array pointers
-	float* detm1_d;
-	float* dqxm1_d;
-	float* dqym1_d;
-	float* gplus_d;
-	float* gminus_d;
-
-
 	// Get available memory
 	size_t free, total;
 	cuMemGetInfo(&free, &total);
@@ -30,82 +17,23 @@ void driverTVDY(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 	}
 
 	// Check if there is enough free memory on the device (50MB has to be kept free)
-	float mem_check = (free - 50*1024*1024) / float(5*ARRAY_MEM_4);
+	float mem_check = (free - 50*1024*1024);
 
 	if (mem_check > 1.0) // There is enough memory available for each array in its entirety
 	{
-		// Allocate device memory
-		cudaMalloc( (void**) &detm1_d,  ARRAY_MEM_4 );
-		cudaMalloc( (void**) &dqxm1_d,  ARRAY_MEM_4 );
-		cudaMalloc( (void**) &dqym1_d,  ARRAY_MEM_4 );
-		cudaMalloc( (void**) &gplus_d,  ARRAY_MEM_4 );
-		cudaMalloc( (void**) &gminus_d, ARRAY_MEM_4 );
+		// Calculate constants
+		const float DTDX = dt / DX;
 
+		// Launch main kernel (delta, grad, diff)
+		kernelTVDY<<< GRID, BLOCK >>>(	DTDX, iact_d, H_d, etl_d, qxl_d, qyl_d, ettmp_d, qxtmp_d, qytmp_d );
+		checkCUDAError( "TVDY kernel" );
 
-		//==============================================//
-		//												//
-		//				TVDY_delta_kernel				//
-		//												//
-		//==============================================//
-
-		// Calculate shared memory size
-		shared_mem = (BLOCK.x + 1) * BLOCK.y * sizeof(int);
-
-		// Launch kernel
-		TVDY_delta_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, etl_d, qxl_d, qyl_d, detm1_d, dqxm1_d, dqym1_d );
-		checkCUDAError( "TVDY Delta kernel" );
-
-
-		//==============================================//
-		//												//
-		//				TVDY_grad_kernel				//
-		//												//
-		//==============================================//
-
-		// Calculate shared memory size
-		shared_mem = (BLOCK.x + 2) * BLOCK.y * sizeof(int);
-
-		// Launch kernel
-		TVDY_gradient_kernel<<< GRID, BLOCK, shared_mem >>>( 	DTDX, iact_d, H_d, etl_d, qyl_d, detm1_d, dqxm1_d,
-																dqym1_d, gplus_d, gminus_d );
-		checkCUDAError( "TVDY Grad kernel" );
-
-
-		//==============================================//
-		//												//
-		//				TVDY_diff_kernel				//
-		//												//
-		//==============================================//
-
-		// Calculate shared memory size
-		shared_mem = (BLOCK.x + 1) * BLOCK.y * sizeof(int);
-
-		// Launch kernel
-		TVDY_diffusion_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, detm1_d, dqxm1_d, dqym1_d, gplus_d, gminus_d,
-																etl_d, qxl_d, qyl_d );
-		checkCUDAError( "TVDY Diff kernel" );
-
-
-		//==============================================//
-		//												//
-		//				TVDX_post_kernel				//
-		//												//
-		//==============================================//
-
-		// Launch kernel
-		TVDY_post_kernel<<< GRID, BLOCK >>>( IWET_d, iact_d, etl_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
+		// Launch post kernel
+		TVDY_post_kernel<<< GRID, BLOCK >>>( IWET_d, iact_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
 		checkCUDAError( "TVDY Post kernel" );
 	}
 	else
 	{
-		printf("\n\nNot enough free memory to keep arrays whole\n\n");
+		printf("\n\n***DEVICE ERROR: INSUFFICIENT FREE MEMORY. TVDY TERMINATING***\n\n");
 	}
-
-
-	// Deallocate device memory
-	cudaFree(detm1_d);
-	cudaFree(dqxm1_d);
-	cudaFree(dqym1_d);
-	cudaFree(gplus_d);
-	cudaFree(gminus_d);
 }

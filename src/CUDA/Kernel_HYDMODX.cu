@@ -68,8 +68,7 @@ __global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const f
 									const bool* IWET, const bool* iact, const float* H,	const float* chz,
 									const float* fx, const float* fy, const float* qm,
 									const float* etl, const float* qxl, const float* qyl,
-									float* etm, float* qxm, float* qym,
-									const unsigned int k, const unsigned int N )
+									float* etm, float* qxm, float* qym )
 {
 	// Element index
 	int I = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
@@ -78,8 +77,8 @@ __global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const f
 	// Ignore first and last rows and first and last columns
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||
 		(threadIdx.y == blockDim.y-1 && blockIdx.y == gridDim.y-1) ||
-		(threadIdx.x == 0 && blockIdx.x == 0 && k == 0) ||
-		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1 && k == N) )
+		(threadIdx.x == 0 && blockIdx.x == 0) ||
+		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1) )
 	{	}
 	else if( IWET[I] )
 	{
@@ -218,8 +217,7 @@ __global__ void HYDMODX_Corrector(	const float PRESES, const float DTDX, const f
 									const float* fx, const float* fy, const float* qm,
 									const float* etl, const float* qxl, const float* qyl,
 									const float* etm, const float* qxm, const float* qym,
-									float* etu, float* qxu, float* qyu,
-									const unsigned int k, const unsigned int N )
+									float* etu, float* qxu, float* qyu )
 {
 	// Element index
 	int I = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
@@ -228,8 +226,8 @@ __global__ void HYDMODX_Corrector(	const float PRESES, const float DTDX, const f
 	// Ignore first and last rows and first and last columns
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||
 		(threadIdx.y == blockDim.y-1 && blockIdx.y == gridDim.y-1) ||
-		(threadIdx.x == 0 && blockIdx.x == 0 && k == 0) ||
-		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1 && k == N) )
+		(threadIdx.x == 0 && blockIdx.x == 0) ||
+		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1) )
 	{	}
 	else if( IWET[I] )
 	{

@@ -1,181 +1,127 @@
-// ============================================================================================================	//
-//																												//
-//											TVDY_delta_kernel													//
-//																												//
-// ============================================================================================================	//
-__global__ void TVDY_delta_kernel(	const bool* iact, const float* etl, const float* qxl, const float* qyl,
-									float* detm1, float* dqxm1, float* dqym1 )
+//	=====================================================================================================	//
+//																											//
+//												TVDY_kernel													//
+//																											//
+//	=====================================================================================================	//
+__global__ void kernelTVDY( const float DTDX, const bool* iact, const float* H,
+							const float* etl, const float* qxl, const float* qyl,
+							float* etltmp, float* qxltmp, float* qyltmp )
 {
 	// Element index
-	int J =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int J =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
-	int JM1 = J - gridDim.y*blockDim.y;
-
-	// Shared array index
-	int J_s = threadIdx.x + threadIdx.y*blockDim.x + threadIdx.y;
-
-	// Allocate shared memory array
-	extern __shared__ int act_s[];
-
-	// Each thread loads one element of the shared array (type cast to int to avoid bank conflicts)
-	act_s[J_s+1] = int( iact[J] );
-
-	// Load 'halo' cells into shared array
-	if( threadIdx.x == 0 && blockIdx.x != 0 )
-		act_s[J_s] = int( iact[JM1] );
-
-    // Synchronize to make sure all the elements are loaded
-    __syncthreads();
-
-	// Ignore the first column and the first and last rows
-	if( (blockIdx.x == 0 && threadIdx.x == 0) ||
-		(blockIdx.y == 0 && threadIdx.y == 0) ||
-		(blockIdx.y == gridDim.y-1 && threadIdx.y == blockDim.y-1) )
-	{	}
-	else if( act_s[J_s+1] && act_s[J_s] )
-	{
-		detm1[J] = etl[J] - etl[JM1];
-		dqxm1[J] = qxl[J] - qxl[JM1];
-		dqym1[J] = qyl[J] - qyl[JM1];
-	}
-}
+	unsigned int offset = gridDim.y*blockDim.y;
 
 
-
-// ============================================================================================================	//
-//																												//
-//											TVDY_grad_kernel													//
-//																												//
-// ============================================================================================================	//
-__global__ void TVDY_gradient_kernel(	const float DTDX, const bool* iact, const float* H, const float* etl,
-										const float* qyl, const float* detm1, const float* dqxm1,
-										const float* dqym1, float* gplus, float* gminus )
-{
-	// Element index
-	int J =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*gridDim.y*blockDim.y + threadIdx.y;
-
-	int JM1 = J - gridDim.y*blockDim.y;
-	int JP1 = J + gridDim.y*blockDim.y;
-
-	// Shared array index
-	int J_s = threadIdx.x + threadIdx.y*blockDim.x + 2*threadIdx.y;
-
-	// Allocate shared memory array
-	extern __shared__ int act_s[];
-
-	// Each thread loads one element of the shared array (type cast to int to avoid bank conflicts)
-	act_s[J_s+1] = int( iact[J] );
-
-	// Load 'halo' cells into shared array
-	if( threadIdx.x == 0 && blockIdx.x != 0 )
-		act_s[J_s] = int( iact[JM1] );
-
-	if( threadIdx.x == blockDim.x-1 && blockIdx.x != gridDim.x-1 )
-		act_s[J_s+2] = int( iact[JP1] );
-
-
-    // Synchronize to make sure all the elements are loaded
-    __syncthreads();
-
-	// Ignore first and last rows
+	// Ignore the first and last rows, and the first column
 	if( (blockIdx.y == 0 && threadIdx.y == 0) ||
-		(blockIdx.y == gridDim.y-1 && threadIdx.y == blockDim.y-1) )
+		(blockIdx.y == gridDim.y-1 && threadIdx.y == blockDim.y-1) ||
+		(blockIdx.x == 0 && threadIdx.x == 0) )
 	{	}
-	else if( act_s[J_s+1] )
+	else if( iact[J] && iact[J-offset] )
 	{
-		float rplus = 1.0f;
-		float rminus = 1.0f;
+		// Load hydrodynamic values into registers
+		float etlJ = etl[J];
+		float qxlJ = qxl[J];
+		float qylJ = qyl[J];
+		float etlJM1 = etl[J-offset];
+		float qxlJM1 = qxl[J-offset];
+		float qylJM1 = qyl[J-offset];
 
-		if( (blockIdx.x == 0 && threadIdx.x == 0) ||
-			(blockIdx.x == gridDim.x-1 && threadIdx.x == blockDim.x-1) ) // First and last columns
+
+	    // =============
+	    // Delta
+	    // =============
+
+		float detm1 = etlJ - etlJM1;	// etl[J] - etl[J-1]
+		float dqxm1 = qxlJ - qxlJM1;	// qxl[J] - qxl[J-1]
+		float dqym1 = qylJ - qylJM1;	// qyl[J] - qyl[J-1]
+
+
+	    // =============
+	    // Gradient
+	    // =============
+
+		// Initialize variables
+		float gplusM1 = 0.0f;
+		float gminus = 0.0f;
+
+		// Ignore second and last columns
+		if( (blockIdx.x == 0 && threadIdx.x == 1) ||
+			(blockIdx.x == gridDim.x-1 && threadIdx.x == blockDim.x-1) )
 		{	}
-		else if( act_s[J_s] && act_s[J_s+2] )
+		else
 		{
-			float ttmp = detm1[J]*detm1[JP1] + dqxm1[J]*dqxm1[JP1] + dqym1[J]*dqym1[JP1];
-
-			if( blockIdx.x == 0 && threadIdx.x == 1 ) // Second column
-			{	}
-			else
+			// =============
+			// gplus[J-1]
+			// =============
+			if( iact[J-2*offset] )
 			{
-				rminus = ttmp / ( 1.0E-15f + detm1[J]*detm1[J] + dqxm1[J]*dqxm1[J] + dqym1[J]*dqym1[J]);
+				// Rplus
+				float tmp = (etlJM1-etl[J-2*offset])*detm1		// etl[J-1], etl[J-2]
+						  + (qxlJM1-qxl[J-2*offset])*dqxm1		// qxl[J-1], qxl[J-2]
+						  + (qylJM1-qyl[J-2*offset])*dqym1;		// qyl[J-1], qyl[J-2]
+
+				float r = tmp / ( 1.0E-15f + detm1*detm1 + dqxm1*dqxm1 + dqym1*dqym1 );
+
+				// Courant
+				tmp = H[J-offset] + etlJM1;	// etl[J-1]
+				tmp = DTDX * ( fabsf(qylJM1/tmp) + sqrtf(9.81f*tmp) );	// qyl[J-1]
+
+				if( tmp < 0.5f )
+					tmp = 0.5f * tmp * (1.0f - tmp);
+				else
+					tmp = 0.125f;
+
+				gplusM1 = tmp * (1.0f - max( 0.0f, min(2.0f * r, 1.0f) ));
 			}
 
-			if( blockIdx.x == gridDim.x-1 && threadIdx.x == blockDim.x-2  ) // Second to last column
-			{	}
-			else
+			// =============
+			// gminus[J]
+			// =============
+			if( iact[J+offset] )
 			{
-				rplus = ttmp / ( 1.0E-15f + detm1[JP1]*detm1[JP1] + dqxm1[JP1]*dqxm1[JP1] + dqym1[JP1]*dqym1[JP1]);
+				// Rminus
+				float tmp =	detm1*(etl[J+offset]-etlJ)		// etl[J+1], etl[J]
+						  + dqxm1*(qxl[J+offset]-qxlJ)		// qxl[J+1], qxl[J]
+						  + dqym1*(qyl[J+offset]-qylJ);		// qyl[J+1], qyl[J]
+
+				float r = tmp / ( 1.0E-15f + detm1*detm1 + dqxm1*dqxm1 + dqym1*dqym1);
+
+				// Courant
+				tmp = H[J] + etlJ;	// etl[J]
+				tmp = DTDX * ( fabsf(qylJ/tmp) + sqrtf(9.81f*tmp) );	// qyl[J]
+
+				if( tmp < 0.5f )
+					tmp = 0.5f * tmp * (1.0f - tmp);
+				else
+					tmp = 0.125f;
+
+				gminus = tmp * (1.0f - max( 0.0f, min(2.0f * r, 1.0f) ));
 			}
 		}
 
-		float dptmp = H[J] + etl[J];
-		float courant = DTDX * ( fabsf(qyl[J]/dptmp) + sqrtf(9.81f*dptmp) );
-		float ttmp = 0.125f;
 
-		if( courant < 0.5f )
-			ttmp = 0.5f * courant * (1.0f - courant);
+		// =============
+		// Diffusion
+		// =============
 
-		gplus[J] = ttmp * (1.0f - max( 0.0f, min(2.0f * rplus, 1.0f) ));
-		gminus[J] = ttmp * (1.0f - max( 0.0f, min(2.0f * rminus, 1.0f) ));
+		float tmp = gplusM1 + gminus;
+
+		etltmp[J] = tmp * detm1;
+		qxltmp[J] = tmp * dqxm1;
+		qyltmp[J] = tmp * dqym1;
 	}
-}
-
-
-
-
-// ============================================================================================================	//
-//																												//
-//											TVDY_diff_kernel													//
-//																												//
-// ============================================================================================================	//
-__global__ void TVDY_diffusion_kernel(	const bool* iact, const float* detm1, const float* dqxm1,
-										const float* dqym1, const float* gplus, const float* gminus,
-										float* etl, float* qxl, float* qyl )
-{
-	// Element index
-	int J =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
-
-	int JM1 = J - gridDim.y*blockDim.y;
-
-
-	// Shared array index
-	int J_s = threadIdx.x + threadIdx.y*blockDim.x + threadIdx.y;
-
-	// Allocate shared memory array
-	extern __shared__ int act_s[];
-
-	// Each thread loads one element of the shared array (type cast to int to avoid bank conflicts)
-	act_s[J_s+1] = int( iact[J] );
-
-	// Load 'halo' cells into shared array
-	if( threadIdx.x == 0 && blockIdx.x != 0 )
-		act_s[J_s] = int( iact[JM1] );
-
-    // Synchronize to make sure all the elements are loaded
-    __syncthreads();
-
-    // Ignore the first column and the first and last rows
-    if( (blockIdx.x == 0 && threadIdx.x == 0) ||
-    	(blockIdx.y == 0 && threadIdx.y == 0) ||
-    	(blockIdx.y == gridDim.y-1 && threadIdx.y == blockDim.y-1) )
-	{	}
-	else if( act_s[J_s+1] && act_s[J_s] )
+	else
 	{
-		float ttmp = gplus[JM1] + gminus[J];
-		etl[J] = ttmp * detm1[J];
-		qxl[J] = ttmp * dqxm1[J];
-		qyl[J] = ttmp * dqym1[J];
+		etltmp[J] = 0.0f;
+		qxltmp[J] = 0.0f;
+		qyltmp[J] = 0.0f;
 	}
-    else /////
-    {
-    	etl[J] = 0.0f;
-    	qxl[J] = 0.0f;
-    	qyl[J] = 0.0f;
-    }
 }
+
+
 
 
 // ============================================================================================================	//
@@ -187,10 +133,10 @@ __global__ void TVDY_post_kernel(	const bool* IWET, const bool* iact, const floa
 									const float* qyl, float* etu, float* qxu, float* qyu )
 {
 	// Element index
-	int J =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int J =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
-	int JP1 = J + gridDim.y*blockDim.y;
+	unsigned int JP1 = J + gridDim.y*blockDim.y;
 
 	// Ignore first and last rows and first and last columns
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||
@@ -198,7 +144,7 @@ __global__ void TVDY_post_kernel(	const bool* IWET, const bool* iact, const floa
 		(threadIdx.x == 0 && blockIdx.x == 0) ||
 		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1) )
 	{	}
-	else if( IWET[J] && iact[J] )
+	else if( iact[J] && IWET[J] )
 	{
 		etu[J] = etu[J] + etl[JP1] - etl[J];
 		qxu[J] = qxu[J] + qxl[JP1] - qxl[J];

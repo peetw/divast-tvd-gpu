@@ -142,7 +142,7 @@ __global__ void TVDX_post_kernel(	const bool* IWET, const bool* iact, const floa
 		(threadIdx.x == 0 && blockIdx.x == 0) ||
 		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1) )
 	{	}
-	else if( IWET[I] && iact[I] )
+	else if( iact[I] && IWET[I] )
 	{
 		etu[I] = etu[I] + etl[IP1] - etl[I];
 		qxu[I] = qxu[I] + qxl[IP1] - qxl[I];

@@ -5,8 +5,8 @@
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODY_Predictor_Drying(	const float PRESET, const bool* IALL, const float* H, const float* etl,
-											bool* iact, float* qxl, float* qyl )
+__global__ void HYDMODY_Predictor_Drying(	const float PRESET, const bool* IALL, const float* H,
+											const float* etl, bool* iact, float* qxl, float* qyl )
 {
 	// Element index
 	int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
@@ -40,23 +40,20 @@ __global__ void HYDMODY_Predictor_Drying(	const float PRESET, const bool* IALL, 
 // ============================================================================================================ //
 // ============================================================================================================ //
 
-__global__ void HYDMODY_Predictor_Interface(	const bool* IWET, const bool* iact, float* qyl,
-												const unsigned int k, const unsigned int N )
+__global__ void HYDMODY_Predictor_Interface(	const bool* IWET, const bool* iact, float* qyl )
 {
 	// Element index
-	int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
-	int indx = J;
-	int offset = gridDim.y*blockDim.y;
+	unsigned int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
-	if( k > 0 )
-		indx = J + offset;
+	unsigned int offset = gridDim.y*blockDim.y;
+
 
 	// Ignore the first and last columns
-	if( (threadIdx.x == 0 && blockIdx.x == 0 && k == 0) ||
-		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1 && k == N) )
+	if( (threadIdx.x == 0 && blockIdx.x == 0) ||
+		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1) )
 	{	}
-	else if( IWET[J] && iact[indx] && (!iact[indx-offset] || !iact[indx+offset]) )
+	else if( IWET[J] && iact[J] && (!iact[J-offset] || !iact[J+offset]) )
 	{
 		qyl[J] = 0.0f;	// !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE ZERO
 	}
@@ -75,34 +72,31 @@ __global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const f
 									const bool* IWET, const bool* iact, const float* H,	const float* chz,
 									const float* gx, const float* gy, const float* qm,
 									const float* etl, const float* qxl, const float* qyl,
-									float* etm, float* qxm, float* qym,
-									const unsigned int k, const unsigned int N )
+									float* etm, float* qxm, float* qym )
 {
 	// Element index
-	int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+	unsigned int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
 						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
-	int indx = J;
-	int offset = gridDim.y*blockDim.y;
 
-	if( k > 0 )
-		indx = J + offset;
+	unsigned int offset = gridDim.y*blockDim.y;
+
 
 	// Ignore first and last rows and first and last columns
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||
 		(threadIdx.y == blockDim.y-1 && blockIdx.y == gridDim.y-1) ||
-		(threadIdx.x == 0 && blockIdx.x == 0 && k == 0) ||
-		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1 && k == N) )
+		(threadIdx.x == 0 && blockIdx.x == 0) ||
+		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1) )
 	{	}
 	else if( IWET[J] )
 	{
 		float qyltmp = qyl[J];
 		float etltmp = etl[J];
 
-		if( iact[indx] )	// Active cells
+		if( iact[J] )	// Active cells
 		{
 			float qxltmp = qxl[J];
 
-			if( iact[indx-offset] && iact[indx+offset] )
+			if( iact[J-offset] && iact[J+offset] )
 			{
 				float ttmp = etl[J+offset];
 
@@ -210,23 +204,20 @@ __global__ void HYDMODY_Corrector_Drying( 	const float DPMIN, const bool* IWET, 
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODY_Corrector_Interface(	const bool* IWET, const bool* iact, float* qym,
-												const unsigned int k, const unsigned int N )
+__global__ void HYDMODY_Corrector_Interface(	const bool* IWET, const bool* iact, float* qym )
 {
 	// Element index
-	int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
-	int indx = J;
-	int offset = gridDim.y*blockDim.y;
+	unsigned int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
-	if( k > 0 )
-		indx = J + offset;
+	unsigned int offset = gridDim.y*blockDim.y;
+
 
 	// Ignore the first and last columns
-	if( (threadIdx.x == 0 && blockIdx.x == 0 && k == 0) ||
-		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1 && k == N) )
+	if( (threadIdx.x == 0 && blockIdx.x == 0) ||
+		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1) )
 	{	}
-	else if( IWET[J] && iact[indx] && (!iact[indx-offset] || !iact[indx+offset]) )
+	else if( IWET[J] && iact[J] && (!iact[J-offset] || !iact[J+offset]) )
 	{
 		qym[J] = 0.0f;	// !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE ZERO
 	}
@@ -247,48 +238,41 @@ __global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const f
 									const float* gx, const float* gy, const float* qm,
 									const float* etl, const float* qxl, const float* qyl,
 									const float* etm, const float* qxm, const float* qym,
-									float* etu, float* qxu, float* qyu,
-									const unsigned int k, const unsigned int N )
+									float* etu, float* qxu, float* qyu )
 {
 	// Element index
-	int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+	unsigned int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
 						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
-	int indx = J;
-	int offset = gridDim.y*blockDim.y;
-	int JM1 = J - offset;
 
-	if( k > 0 )
-	{
-		indx = J + offset;
-		JM1 = J;
-	}
+	unsigned int offset = gridDim.y*blockDim.y;
+
 
 	// Ignore first and last rows and first and last columns
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||
 		(threadIdx.y == blockDim.y-1 && blockIdx.y == gridDim.y-1) ||
-		(threadIdx.x == 0 && blockIdx.x == 0 && k == 0) ||
-		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1 && k == N) )
+		(threadIdx.x == 0 && blockIdx.x == 0) ||
+		(threadIdx.x == blockDim.x-1 && blockIdx.x == gridDim.x-1) )
 	{	}
 	else if( IWET[J] )
 	{
-		float qymtmp = qym[indx];
+		float qymtmp = qym[J];
 
-		if( iact[indx] )	// Active cells
+		if( iact[J] )	// Active cells
 		{
-			float etmtmp = etm[indx];
+			float etmtmp = etm[J];
 			float qxmtmp = qxm[J];
 			float qyutmp;
 
-			if( iact[indx-offset] && iact[indx+offset] )
+			if( iact[J-offset] && iact[J+offset] )
 			{
-				float ttmp = etm[JM1];
+				float ttmp = etm[J-offset];
 
-				float dptmp = H[indx] + etmtmp;
-				float dptmpM1 = H[JM1] + ttmp;
+				float dptmp = H[J] + etmtmp;
+				float dptmpM1 = H[J-offset] + ttmp;
 
 				ttmp = etmtmp - ttmp;
 
-				qyutmp = qyl[J] - DTDXBETA*(gy[indx]-gy[JM1]) - DTCORI*qxmtmp;
+				qyutmp = qyl[J] - DTDXBETA*(gy[J]-gy[J-offset]) - DTCORI*qxmtmp;
 
 				if( (dptmp < PRESES || dptmpM1 < PRESES) && (fabsf(ttmp) > DET) )
 				{
@@ -316,12 +300,12 @@ __global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const f
 			}
 
 			qyu[J] = 0.5f * ( qymtmp + qyutmp );
-			qxu[J] = 0.5f * ( qxmtmp + qxl[J] - DTDXBETA * (gx[indx] - gx[JM1]) );
-			etu[J] = 0.5f * ( etmtmp + etl[J] - DTDX * (qymtmp - qym[JM1]) + HDT * qm[J] );
+			qxu[J] = 0.5f * ( qxmtmp + qxl[J] - DTDXBETA * (gx[J] - gx[J-offset]) );
+			etu[J] = 0.5f * ( etmtmp + etl[J] - DTDX * (qymtmp - qym[J-offset]) + HDT * qm[J] );
 		}
 		else	// Inactive cells
 		{
-			etu[J] = 0.5f * ( etm[indx] + etl[J] - DTDX * (qymtmp - qym[JM1]) + HDT * qm[J] );
+			etu[J] = 0.5f * ( etm[J] + etl[J] - DTDX * (qymtmp - qym[J-offset]) + HDT * qm[J] );
 			qyu[J] = 0.5f * ( qymtmp + qyl[J] );
 			qxu[J] = 0.5f * ( qxm[J] + qxl[J] );
 		}

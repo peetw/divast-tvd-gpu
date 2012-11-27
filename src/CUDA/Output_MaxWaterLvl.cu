@@ -4,7 +4,7 @@ void outputMaxWaterLvl(	ostream &fileDomain, const int IMAX, const int JMAX, con
 						const float* H, const float* etmax )
 {
 	// Ouput max water elevation for whole domain over the course of the simulation
-	fileDomain.precision(7);
+	fileDomain.precision(4);
 	fileDomain	<< "MAX WATER ELEVATION\n"
 				<< "IMAX:\t" << IMAX << "\tJMAX:\t" << JMAX << "\n"
 				<< "X\t\t\t\tY\t\t\t\tH\t\t\t\tETMAX" << "\n";
@@ -15,7 +15,8 @@ void outputMaxWaterLvl(	ostream &fileDomain, const int IMAX, const int JMAX, con
 		{
 			unsigned int indx = i + j*IMAX;
 
-			fileDomain	<< scientific << i*DX << "\t" << j*DX << "\t" << H[indx] << "\t" << etmax[indx] << "\n";
+			fileDomain	<< scientific << std::uppercase << i*DX << "\t" << j*DX
+						<< "\t" << H[indx] << "\t" << etmax[indx] << "\n";
 		}
 
 //		fileDomain << "\n";

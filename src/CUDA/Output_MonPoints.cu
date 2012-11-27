@@ -18,8 +18,8 @@ void outputMonPoints(	ostream &fileMonPoints, const size_t ARRAY_MEM_1, const in
 	ttmp = ttmp * DX*DX;
 
 	// Write monitoring point data to file
-	fileMonPoints.precision(7);
-	fileMonPoints << scientific << time / 60.0 << "\t" << ttmp << "\t";
+	fileMonPoints.precision(4);
+	fileMonPoints << scientific << std::uppercase << time / 60.0 << "\t" << ttmp << "\t";
 
 	for( unsigned int i = 0; i < NMONIT; i++)
 	{
@@ -28,7 +28,8 @@ void outputMonPoints(	ostream &fileMonPoints, const size_t ARRAY_MEM_1, const in
 
 		unsigned int indx = itmp*JMAX + jtmp;
 
-		fileMonPoints << scientific << "\t" << etu[indx] << "\t" << qxu[indx] << "\t" << qyu[indx] << "\t";
+		fileMonPoints	<< scientific << std::uppercase
+						<< "\t" << etu[indx] << "\t" << qxu[indx] << "\t" << qyu[indx] << "\t";
 	}
 
 	fileMonPoints << "\n";

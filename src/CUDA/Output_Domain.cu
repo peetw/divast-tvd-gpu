@@ -12,8 +12,8 @@ void outputDomain(	ostream &fileDomain, const int IMAX, const int JMAX, const fl
 	float tSec = time - (tMin * 60);
 
 	// Ouput data for whole domain
-	fileDomain.precision(7);
-	fileDomain	<< scientific << "Time:\t" << tMin << " min  " << tSec << " sec\n"
+	fileDomain.precision(4);
+	fileDomain	<< scientific << std::uppercase << "Time:\t" << tMin << " min  " << tSec << " sec\n"
 				<< "IMAX:\t" << IMAX << "\tJMAX:\t" << JMAX << "\n"
 				<< "X\t\t\t\tY\t\t\t\tH\t\t\t\tE\t\t\t\tQX\t\t\t\tQY\t\t\t\tIWET" << "\n\n";
 

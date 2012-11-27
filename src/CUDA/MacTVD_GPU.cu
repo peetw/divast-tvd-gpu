@@ -417,10 +417,18 @@ int main()
 
 	// Initialize timing variables
 	double tsecCalcs = 0.0;
+	double tsecHydbndX = 0.0;
+	double tsecResetX = 0.0;
 	double tsecHydmodX = 0.0;
 	double tsecTvdX = 0.0;
+	double tsecHydbndY = 0.0;
+	double tsecResetY = 0.0;
 	double tsecHydmodY = 0.0;
 	double tsecTvdY = 0.0;
+
+	// Debug control
+	bool debug = false;
+	int a = system("rm -f debug/*");
 
 	//	============================================= Main loop =============================================	//
 
@@ -466,15 +474,25 @@ int main()
 					//	================================== Y Direction ======================================	//
 
 					// HYDBND_Y
+					clock_gettime( CLOCK_REALTIME, &start );
+
 					driverHydbnd(	IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1,
 									NQY2, NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, timeSim, NUMDATA_d,
 									TDATA_d, VDATA_d, ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d,
 									QX8_d, QX9_d, QY1_d, QY2_d, QY8_d, QY9_d, QM9_d, CUL_d, H_d,
 									etu_d, qxu_d, qyu_d, qm_d );
 
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecHydbndY = tsecHydbndY + calcElapsedTime( &start, &end );
+
 
 					// Reset variables
+					clock_gettime( CLOCK_REALTIME, &start );
+
 					driverReset( GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecResetY = tsecResetY + calcElapsedTime( &start, &end );
 
 
 					// HYDMOD_Y
@@ -501,15 +519,25 @@ int main()
 					//	================================== X Direction ======================================	//
 
 					// HYDBND_X
+					clock_gettime( CLOCK_REALTIME, &start );
+
 					driverHydbnd(	IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1,
 									NQY2, NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, timeSim, NUMDATA_d,
 									TDATA_d, VDATA_d, ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d,
 									QX8_d, QX9_d, QY1_d, QY2_d, QY8_d, QY9_d, QM9_d, CUL_d, H_d,
 									etu_d, qxu_d, qyu_d, qm_d );
 
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecHydbndX = tsecHydbndX + calcElapsedTime( &start, &end );
+
 
 					// Reset variables
+					clock_gettime( CLOCK_REALTIME, &start );
+
 					driverReset( GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecResetX = tsecResetX + calcElapsedTime( &start, &end );
 
 
 					// HYDMOD_X
@@ -531,20 +559,38 @@ int main()
 
 					clock_gettime( CLOCK_REALTIME, &end );
 					tsecTvdX = tsecTvdX + calcElapsedTime( &start, &end );
+
+					if( debug )
+					{
+						//printf("\ntime: %.2f\tnumstep: %u",timeSim,numStep);
+						outputDebug(	IMAX, JMAX, DX, ARRAY_MEM_4, numStep, timeSim, "TDVX",
+										etl_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d,
+										etl, qxl, qyl, etu, qxu, qyu);
+					}
 				}
 				else
 				{
 					//	================================== X Direction ======================================	//
 
 					// HYDBND_X
+					clock_gettime( CLOCK_REALTIME, &start );
+
 					driverHydbnd(	IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1,
 									NQY2, NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, timeSim, NUMDATA_d,
 									TDATA_d, VDATA_d, ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d,
 									QX8_d, QX9_d, QY1_d, QY2_d, QY8_d, QY9_d, QM9_d, CUL_d, H_d,
 									etu_d, qxu_d, qyu_d, qm_d );
 
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecHydbndX = tsecHydbndX + calcElapsedTime( &start, &end );
+
 					// Reset variables
+					clock_gettime( CLOCK_REALTIME, &start );
+
 					driverReset( GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecResetX = tsecResetX + calcElapsedTime( &start, &end );
 
 
 					// HYDMOD_X
@@ -567,19 +613,36 @@ int main()
 					clock_gettime( CLOCK_REALTIME, &end );
 					tsecTvdX = tsecTvdX + calcElapsedTime( &start, &end );
 
+					if( debug )
+					{
+						//printf("\ntime: %.2f\tnumstep: %u",timeSim,numStep);
+						outputDebug(	IMAX, JMAX, DX, ARRAY_MEM_4, numStep, timeSim, "TDVX",
+										etl_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d,
+										etl, qxl, qyl, etu, qxu, qyu);
+					}
 
 					//	================================== Y Direction ======================================	//
 
 					// HYDBND_Y
+					clock_gettime( CLOCK_REALTIME, &start );
+
 					driverHydbnd(	IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1,
 									NQY2, NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, timeSim, NUMDATA_d,
 									TDATA_d, VDATA_d, ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d,
 									QX8_d, QX9_d, QY1_d, QY2_d, QY8_d, QY9_d, QM9_d, CUL_d, H_d,
 									etu_d, qxu_d, qyu_d, qm_d );
 
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecHydbndY = tsecHydbndY + calcElapsedTime( &start, &end );
+
 
 					// Reset variables
+					clock_gettime( CLOCK_REALTIME, &start );
+
 					driverReset( GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecResetY = tsecResetY + calcElapsedTime( &start, &end );
 
 
 					// HYDMOD_Y
@@ -702,10 +765,14 @@ int main()
 
 	outputTiming( fileTiming, "\n\n\n\nHYDRO CALCS:   ", tsecCalcs );
 
-	outputTiming( fileTiming, "\n\n\n\tHYDMODX:   ", tsecHydmodX );
+	outputTiming( fileTiming, "\n\n\n\tHYDBNDX:   ", tsecHydbndX );
+	outputTiming( fileTiming, "\n\n\tRESETX:    ", tsecResetX );
+	outputTiming( fileTiming, "\n\n\tHYDMODX:   ", tsecHydmodX );
 	outputTiming( fileTiming, "\n\n\tTVDX:      ", tsecTvdX );
 
-	outputTiming( fileTiming, "\n\n\n\tHYDMODY:   ", tsecHydmodY );
+	outputTiming( fileTiming, "\n\n\n\tHYDBNDY:   ", tsecHydbndY );
+	outputTiming( fileTiming, "\n\n\tRESETY:    ", tsecResetY );
+	outputTiming( fileTiming, "\n\n\tHYDMODY:   ", tsecHydmodY );
 	outputTiming( fileTiming, "\n\n\tTVDY:      ", tsecTvdY );
 
 	outputTiming( fileTiming, "\n\n\n\nTOTAL TIME:    ", tsecTotal );

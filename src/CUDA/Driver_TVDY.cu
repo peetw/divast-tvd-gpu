@@ -41,12 +41,6 @@ void driverTVDY(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 		cudaMalloc( (void**) &gplus_d,  ARRAY_MEM_4 );
 		cudaMalloc( (void**) &gminus_d, ARRAY_MEM_4 );
 
-		// Set elements to zero
-//		cudaMemset( detm1_d,  0.0, ARRAY_MEM_4 );
-//		cudaMemset( dqxm1_d,  0.0, ARRAY_MEM_4 );
-//		cudaMemset( dqym1_d,  0.0, ARRAY_MEM_4 );
-//		cudaMemset( gplus_d,  0.0, ARRAY_MEM_4 );
-//		cudaMemset( gminus_d, 0.0, ARRAY_MEM_4 );
 
 		//==============================================//
 		//												//
@@ -58,8 +52,7 @@ void driverTVDY(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 		shared_mem = (BLOCK.x + 1) * BLOCK.y * sizeof(int);
 
 		// Launch kernel
-		TVDY_delta_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, etl_d, qxl_d, qyl_d, detm1_d, dqxm1_d, dqym1_d,
-															0, 0 );
+		TVDY_delta_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, etl_d, qxl_d, qyl_d, detm1_d, dqxm1_d, dqym1_d );
 		checkCUDAError( "TVDY Delta kernel" );
 
 
@@ -74,7 +67,7 @@ void driverTVDY(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 
 		// Launch kernel
 		TVDY_gradient_kernel<<< GRID, BLOCK, shared_mem >>>( 	DTDX, iact_d, H_d, etl_d, qyl_d, detm1_d, dqxm1_d,
-																dqym1_d, gplus_d, gminus_d, 0, 0, 0 );
+																dqym1_d, gplus_d, gminus_d );
 		checkCUDAError( "TVDY Grad kernel" );
 
 
@@ -84,17 +77,12 @@ void driverTVDY(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 		//												//
 		//==============================================//
 
-//		// Reuse device memory
-//		cudaMemset( etl_d, 0.0, ARRAY_MEM_4 );
-//		cudaMemset( qxl_d, 0.0, ARRAY_MEM_4 );
-//		cudaMemset( qyl_d, 0.0, ARRAY_MEM_4 );
-
 		// Calculate shared memory size
 		shared_mem = (BLOCK.x + 1) * BLOCK.y * sizeof(int);
 
 		// Launch kernel
 		TVDY_diffusion_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, detm1_d, dqxm1_d, dqym1_d, gplus_d, gminus_d,
-																etl_d, qxl_d, qyl_d, 0, 0 );
+																etl_d, qxl_d, qyl_d );
 		checkCUDAError( "TVDY Diff kernel" );
 
 
@@ -105,7 +93,7 @@ void driverTVDY(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 		//==============================================//
 
 		// Launch kernel
-		TVDY_post_kernel<<< GRID, BLOCK >>>( IWET_d, iact_d, etl_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d, 0, 0 );
+		TVDY_post_kernel<<< GRID, BLOCK >>>( IWET_d, iact_d, etl_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
 		checkCUDAError( "TVDY Post kernel" );
 	}
 	else

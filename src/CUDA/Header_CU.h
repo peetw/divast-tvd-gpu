@@ -2,10 +2,10 @@
 #define _HEADER_CU_H_
 
 // Includes
-#include <stdio.h>
+#include <cstdio>
 #include <iostream>
 #include <fstream>
-#include <time.h>
+#include <ctime>
 #include <omp.h>
 #include <cuda.h>
 
@@ -182,19 +182,20 @@ __global__ void kernelChezy(	const int, const bool*, const float*, const float*,
 void driverTVDX(	const size_t, const dim3, const dim3, const float, const float, const bool*,
 					const bool*, const float*, float*, float*, float*, float*, float*, float* );
 
-__global__ void TVDX_delta_kernel(	const bool*, const float*, const float*, const float*, float*, float*, float*,
-									const unsigned int, const unsigned int, const unsigned int );
+__global__ void TVDX_delta_kernel(	const bool*, const float*, const float*, const float*, float*, float*, float* );
 
 __global__ void TVDX_gradient_kernel(	const float, const bool*, const float*, const float*, const float*,
-										const float*, const float*, const float*, float*, float*,
-										const unsigned int, const unsigned int, const unsigned int );
+										const float*, const float*, const float*, float*, float* );
 
 __global__ void TVDX_diffusion_kernel(	const bool*, const float*, const float*, const float*, const float*,
-										const float*, float*, float*, float*,
-										const unsigned int, const unsigned int, const unsigned int );
+										const float*, float*, float*, float* );
 
 __global__ void TVDX_post_kernel(	const bool*, const bool*, const float*, const float*, const float*,
-									float*, float*, float*, const unsigned int, const unsigned int );
+									float*, float*, float* );
+
+
+__global__ void kernelTVDX( const float, const bool*, const float*, const float*, const float*, const float*,
+							float*, float*, float* );
 
 
 //	============================================== TVD Y ====================================================	//
@@ -202,19 +203,16 @@ __global__ void TVDX_post_kernel(	const bool*, const bool*, const float*, const 
 void driverTVDY(	const size_t, const dim3, const dim3, const float, const float, const bool*,
 					const bool*, const float*, float*, float*, float*, float*, float*, float* );
 
-__global__ void TVDY_delta_kernel(	const bool*, const float*, const float*, const float*, float*, float*, float*,
-									const unsigned int, const unsigned int );
+__global__ void TVDY_delta_kernel(	const bool*, const float*, const float*, const float*, float*, float*, float* );
 
 __global__ void TVDY_gradient_kernel(	const float, const bool*, const float*, const float*, const float*,
-										const float*, const float*, const float*, float*, float*,
-										const unsigned int, const unsigned int, const unsigned int );
+										const float*, const float*, const float*, float*, float* );
 
 __global__ void TVDY_diffusion_kernel(	const bool*, const float*, const float*, const float*, const float*,
-										const float*, float*, float*, float*,
-										const unsigned int, const unsigned int );
+										const float*, float*, float*, float* );
 
 __global__ void TVDY_post_kernel(	const bool*, const bool*, const float*, const float*, const float*,
-									float*, float*, float*, const unsigned int, const unsigned int );
+									float*, float*, float* );
 
 
 //	=========================================== Output data =================================================	//
@@ -230,8 +228,9 @@ void outputDomain(	ostream&, const int, const int, const float, const float, con
 
 void outputMaxWaterLvl(	ostream&, const int, const int, const float, const float*, const float* );
 
-void outputDebug(	const char*, const size_t, const float, const float*, const float*, const float*, const float*,
-					const float*, const float*, float*, float*, float*, float*, float*, float* );
+void outputDebug(	const int, const int, const float, const size_t, const unsigned int, const float, const char*,
+					const float*, const float*, const float*, const float*, const float*, const float*,
+					float*, float*, float*, float*, float*, float* );
 
 
 //	============================================ Utilities ==================================================	//

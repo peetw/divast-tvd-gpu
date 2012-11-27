@@ -8,8 +8,8 @@ __global__ void kernelTVDX( const float DTDX, const bool* iact, const float* H,
 							float* etltmp, float* qxltmp, float* qyltmp )
 {
 	// Element index
-	int I =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 
 	// Ignore the first row, and the first and last columns
@@ -67,10 +67,12 @@ __global__ void kernelTVDX( const float DTDX, const bool* iact, const float* H,
 				tmp = H[I-1] + etlIM1;	// etl[I-1]
 				tmp = DTDX * ( fabsf(qxlIM1/tmp) + sqrtf(9.81f*tmp) );	// qxl[I-1]
 
-				if( tmp < 0.5f )
-					tmp = 0.5f * tmp * (1.0f - tmp);
-				else
-					tmp = 0.125f;
+				tmp = (tmp < 0.5f) ? 0.5f*tmp*(1.0f-tmp) : 0.125f;
+
+//				if( tmp < 0.5f )
+//					tmp = 0.5f * tmp * (1.0f - tmp);
+//				else
+//					tmp = 0.125f;
 
 				gplusM1 = tmp * (1.0f - max( 0.0f, min(2.0f * r, 1.0f) ));
 			}
@@ -91,10 +93,12 @@ __global__ void kernelTVDX( const float DTDX, const bool* iact, const float* H,
 				tmp = H[I] + etlI;	// etl[I]
 				tmp = DTDX * ( fabsf(qxlI/tmp) + sqrtf(9.81f*tmp) );	// qxl[I]
 
-				if( tmp < 0.5f )
-					tmp = 0.5f * tmp * (1.0f - tmp);
-				else
-					tmp = 0.125f;
+				tmp = (tmp < 0.5f) ? 0.5f*tmp*(1.0f-tmp) : 0.125f;
+
+//				if( tmp < 0.5f )
+//					tmp = 0.5f * tmp * (1.0f - tmp);
+//				else
+//					tmp = 0.125f;
 
 				gminus = tmp * (1.0f - max( 0.0f, min(2.0f * r, 1.0f) ));
 			}
@@ -127,14 +131,14 @@ __global__ void kernelTVDX( const float DTDX, const bool* iact, const float* H,
 //											TVDX_post_kernel													//
 //																												//
 // ============================================================================================================	//
-__global__ void TVDX_post_kernel(	const bool* IWET, const bool* iact, const float* etl, const float* qxl,
-									const float* qyl, float* etu, float* qxu, float* qyu )
+__global__ void TVDX_post_kernel(	const bool alter, const bool* IWET, const bool* iact, const float* etl, const float* qxl,
+									const float* qyl, float* etu, float* qxu, float* qyu, float* etmax )
 {
 	// Element index
-	int I =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
-	int IP1 = I + 1;
+	unsigned int IP1 = I + 1;
 
 	// Ignore first and last rows and first and last columns
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||
@@ -147,5 +151,11 @@ __global__ void TVDX_post_kernel(	const bool* IWET, const bool* iact, const floa
 		etu[I] = etu[I] + etl[IP1] - etl[I];
 		qxu[I] = qxu[I] + qxl[IP1] - qxl[I];
 		qyu[I] = qyu[I] + qyl[IP1] - qyl[I];
+
+		// Update max water level
+		if( alter )
+		{
+			etmax[I] = (etu[I] > etmax[I]) ? etu[I] : etmax[I] ;
+		}
 	}
 }

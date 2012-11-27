@@ -5,5 +5,5 @@ void driverActiveCells( const dim3 GRID, const dim3 BLOCK, const float PRESET,
 {
 	 // Launch kernel
 	 kernelActiveCells<<< GRID, BLOCK >>>( PRESET, IALL_d, H_d, etu_d, iact_d );
-	 checkCUDAError( "ActiveCells kernel" );
+	 utilCheckCUDAError( "ActiveCells kernel" );
 }

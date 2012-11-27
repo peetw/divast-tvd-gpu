@@ -1,11 +1,11 @@
 #include "Header_CU.h"
 
-void outputDebug(	const int IMAX, const int JMAX, const float DX, const size_t ARRAY_MEM_4,
-					const unsigned int numStep, const float time, const char* msg,
-					const float* etl_d, const float* qxl_d, const float* qyl_d,
-					const float* etu_d, const float* qxu_d, const float* qyu_d,
-					float* etl, float* qxl, float* qyl,
-					float* etu, float* qxu, float* qyu )
+void utilDebug(	const int IMAX, const int JMAX, const float DX, const size_t ARRAY_MEM_4,
+				const unsigned int numStep, const float time, const char* msg,
+				const float* etl_d, const float* qxl_d, const float* qyl_d,
+				const float* etu_d, const float* qxu_d, const float* qyu_d,
+				float* etl, float* qxl, float* qyl,
+				float* etu, float* qxu, float* qyu )
 {
 	// Display subroutine being debugged and current simulation time
 //	printf("\n\n%s\tTime: %f", msg, time);

@@ -13,6 +13,7 @@ float driverReductionMax(	const unsigned int INIT_THREADS, const unsigned int IN
 
 	// Launch kernel
 	kernelReductionMax<<< dimGrid, dimBlock, smemSize >>>( vals_d, ans_d, NUM_ELEMS );
+	utilCheckCUDAError( "Reduction kernel" );
 
     // Find maximum of the partial block maxima from the initial run
     unsigned int numPartialMaxima = INIT_BLOCKS;
@@ -36,6 +37,7 @@ float driverReductionMax(	const unsigned int INIT_THREADS, const unsigned int IN
 
         // Luanch kernel
         kernelReductionMax<<< dimGrid, dimBlock, smemSize >>>( ans_d, ans_d, numPartialMaxima );
+        utilCheckCUDAError( "Reduction kernel" );
 
         // Update number of partial results to sum up
         numPartialMaxima = (numPartialMaxima + (threads*2-1)) / (threads*2);

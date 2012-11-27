@@ -7,7 +7,7 @@ void driverActiveCellsTimeStep(	const dim3 GRID, const dim3 BLOCK, const unsigne
 {
 		// Launch active cells and time step kernel
 		kernelActiveCellsTimeStep<<< GRID, BLOCK >>>( PRESET, IALL_d, H_d, etu_d, qxu_d, qyu_d, iact_d, vel_d );
-		checkCUDAError( "ActiveCellsTimeStep kernel" );
+		utilCheckCUDAError( "ActiveCellsTimeStep kernel" );
 
 		// Determine max velocity across domain using parallel reduction
 		const unsigned int NUM_ELEMS = (BLOCK.x*BLOCK.y) * (GRID.x*GRID.y);

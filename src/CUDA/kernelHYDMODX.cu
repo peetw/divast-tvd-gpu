@@ -6,7 +6,7 @@
 // ============================================================================================================ //
 // ============================================================================================================ //
 __global__ void HYDMODX_Predictor_Drying(	const float PRESET, const bool* IALL, const float* H, const float* etu,
-											bool* iact, float* etl, float* qxl, float* qyl )
+											const float* qxu, const float* qyu, bool* iact, float* etl, float* qxl, float* qyl )
 {
 	// Element index
 	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +

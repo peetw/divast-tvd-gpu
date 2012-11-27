@@ -1,0 +1,44 @@
+#ifndef _HEADER_CPP_H_
+#define _HEADER_CPP_H_
+
+// Include directives
+#include <cstdio>
+#include <cmath>
+#include <ctime>
+#include <iostream>
+#include <fstream>
+#include <iomanip>
+
+// Select to use from std namespace
+using std::ofstream;
+using std::ostream;
+using std::scientific;
+
+// =============================================== C Declarations =============================================== //
+
+// Input functions
+void readFilenames( const size_t, const char*, char*, char*, char*, char*, char*, char*, char*, char* );
+
+
+// Output functions
+void outputMonPoints(	ostream&, const size_t, const int, const int, const int, const float, const float,
+						const float, const int*, const int*, const float*, const float*, const float*, const float*,
+						const float*, const float*, float& );
+
+void outputDomain(	ostream&, const int, const int, const float, const float, const float, const bool*,
+					const float*, const float*, const float*, const float*, const float*, const float*, float& );
+
+void outputMaxWaterLvl(	ostream&, const int, const int, const float, const float*, const float* );
+
+void outputMaxBedStress( ostream&, const int, const int, const float, const float* );
+
+
+// Utility functions
+void calcReductionDims( const unsigned int, unsigned int&, unsigned int& );
+
+double calcElapsedTime( const struct timespec*, const struct timespec* );
+
+void outputTiming( ostream&, const char*, const double );
+
+
+#endif // _HEADER_CPP_H_

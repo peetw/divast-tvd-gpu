@@ -69,10 +69,12 @@ __global__ void kernelTVDY( const float DTDX, const bool* iact, const float* H,
 				tmp = H[J-offset] + etlJM1;	// etl[J-1]
 				tmp = DTDX * ( fabsf(qylJM1/tmp) + sqrtf(9.81f*tmp) );	// qyl[J-1]
 
-				if( tmp < 0.5f )
-					tmp = 0.5f * tmp * (1.0f - tmp);
-				else
-					tmp = 0.125f;
+				tmp = (tmp < 0.5f) ? 0.5f*tmp*(1.0f-tmp) : 0.125f;
+
+//				if( tmp < 0.5f )
+//					tmp = 0.5f * tmp * (1.0f - tmp);
+//				else
+//					tmp = 0.125f;
 
 				gplusM1 = tmp * (1.0f - max( 0.0f, min(2.0f * r, 1.0f) ));
 			}
@@ -93,10 +95,12 @@ __global__ void kernelTVDY( const float DTDX, const bool* iact, const float* H,
 				tmp = H[J] + etlJ;	// etl[J]
 				tmp = DTDX * ( fabsf(qylJ/tmp) + sqrtf(9.81f*tmp) );	// qyl[J]
 
-				if( tmp < 0.5f )
-					tmp = 0.5f * tmp * (1.0f - tmp);
-				else
-					tmp = 0.125f;
+				tmp = (tmp < 0.5f) ? 0.5f*tmp*(1.0f-tmp) : 0.125f;
+
+//				if( tmp < 0.5f )
+//					tmp = 0.5f * tmp * (1.0f - tmp);
+//				else
+//					tmp = 0.125f;
 
 				gminus = tmp * (1.0f - max( 0.0f, min(2.0f * r, 1.0f) ));
 			}
@@ -129,8 +133,8 @@ __global__ void kernelTVDY( const float DTDX, const bool* iact, const float* H,
 //											TVDY_post_kernel													//
 //																												//
 // ============================================================================================================	//
-__global__ void TVDY_post_kernel(	const bool* IWET, const bool* iact, const float* etl, const float* qxl,
-									const float* qyl, float* etu, float* qxu, float* qyu )
+__global__ void TVDY_post_kernel(	const bool alter, const bool* IWET, const bool* iact, const float* etl, const float* qxl,
+									const float* qyl, float* etu, float* qxu, float* qyu, float* etmax )
 {
 	// Element index
 	unsigned int J =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
@@ -149,5 +153,11 @@ __global__ void TVDY_post_kernel(	const bool* IWET, const bool* iact, const floa
 		etu[J] = etu[J] + etl[JP1] - etl[J];
 		qxu[J] = qxu[J] + qxl[JP1] - qxl[J];
 		qyu[J] = qyu[J] + qyl[JP1] - qyl[J];
+
+		// Update max water level
+		if( !alter )
+		{
+			etmax[J] = (etu[J] > etmax[J]) ? etu[J] : etmax[J] ;
+		}
 	}
 }

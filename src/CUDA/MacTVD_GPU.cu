@@ -32,7 +32,7 @@
 
 /*
  * TO DO:
- * Investigate faster versions of sqrt, i.e. _sqrt, on the device
+ * Investigate faster versions of sqrt, i.e. _sqrt, on the device - DONE (compiler option)
  * Re-do HYDMOD functions
  *
  *
@@ -103,8 +103,8 @@ int main( int argc, char *argv[] )
 	//	============================ Control parameters and array lengths ==============================	//
 
 	// Initialize variables
-	unsigned int	IMAX, JMAX, BLOCK_X, BLOCK_Y, NFLALT, NFLCHZ, NFLTVD, NDATASET, NUMDATAM,
-					NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, NQM9, NCUL, NMONIT;
+	int	IMAX, JMAX, BLOCK_X, BLOCK_Y, NFLALT, NFLCHZ, NFLTVD, NDATASET, NUMDATAM,
+		NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, NQM9, NCUL, NMONIT;
 
 	float ANGLAT, BETA, CRANT, DPMIN, DTMAX, DTMIN, DX, PRESES, PRESET, SSLOPE, TIMESM, TMONIT, TPRINT;
 
@@ -304,7 +304,7 @@ int main( int argc, char *argv[] )
 
 	// Allocate host arrays
 	bool* IWET = new bool[NUM_CELLS];
-	bool* IALL = new bool[NUM_CELLS];;
+	bool* IALL = new bool[NUM_CELLS];
 
 	// Read in domain description and determine IALL
 	read_domain_( filenameDomainIn, &STR_LEN, &IMAX, &JMAX, IWET, IALL );
@@ -342,9 +342,9 @@ int main( int argc, char *argv[] )
 	float* qyu;
 
 	// Allocate page-locked host arrays (faster transfers to/from CPU/GPU)
-	cudaHostAlloc( (void**) &etu,    ARRAY_MEM_4, cudaHostAllocDefault );
-	cudaHostAlloc( (void**) &qxu,    ARRAY_MEM_4, cudaHostAllocDefault );
-	cudaHostAlloc( (void**) &qyu,    ARRAY_MEM_4, cudaHostAllocDefault );
+	cudaHostAlloc( (void**) &etu, ARRAY_MEM_4, cudaHostAllocDefault );
+	cudaHostAlloc( (void**) &qxu, ARRAY_MEM_4, cudaHostAllocDefault );
+	cudaHostAlloc( (void**) &qyu, ARRAY_MEM_4, cudaHostAllocDefault );
 
 	// Read in initial values
 	read_initial_vals_( filenameIValsIn, &STR_LEN, &IMAX, &JMAX, H, etu, qxu, qyu, VARCHZ, qm, etmax );
@@ -356,6 +356,7 @@ int main( int argc, char *argv[] )
 	float* qyu_d;
 	float* VARCHZ_d;
 	float* qm_d;
+	float* etmax_d;
 
 	// Allocate device arrays
 	cudaMalloc( (void**) &H_d,      ARRAY_MEM_4 );
@@ -364,6 +365,7 @@ int main( int argc, char *argv[] )
 	cudaMalloc( (void**) &qyu_d,    ARRAY_MEM_4 );
 	cudaMalloc( (void**) &VARCHZ_d, ARRAY_MEM_4 );
 	cudaMalloc( (void**) &qm_d,     ARRAY_MEM_4 );
+	cudaMalloc( (void**) &etmax_d,  ARRAY_MEM_4 );
 
 	// Transfer data to device
 	cudaMemcpy( H_d,      H,      ARRAY_MEM_4, cudaMemcpyHostToDevice );
@@ -372,17 +374,37 @@ int main( int argc, char *argv[] )
 	cudaMemcpy( qyu_d,    qyu,    ARRAY_MEM_4, cudaMemcpyHostToDevice );
 	cudaMemcpy( VARCHZ_d, VARCHZ, ARRAY_MEM_4, cudaMemcpyHostToDevice );
 	cudaMemcpy( qm_d,     qm,     ARRAY_MEM_4, cudaMemcpyHostToDevice );
+	cudaMemcpy( etmax_d,  etmax,  ARRAY_MEM_4, cudaMemcpyHostToDevice );
 
-	// Allocate bed shear stress arrays
-	float* tbx =    new float[NUM_CELLS];
-	float* tby =    new float[NUM_CELLS];
+
+	//	===================================== Bed shear stress =====================================	//
+
+	// Allocate host array
 	float* taumax = new float[NUM_CELLS];
 
+	// Initialize page-locked host arrays
+	float* tbx;
+	float* tby;
+
+	// Allocate page-locked host arrays (faster transfers to/from CPU/GPU)
+	cudaHostAlloc( (void**) &tbx, ARRAY_MEM_4, cudaHostAllocDefault );
+	cudaHostAlloc( (void**) &tby, ARRAY_MEM_4, cudaHostAllocDefault );
+
+	// Initialize device array pointers
+	float* tbx_d;
+	float* tby_d;
+	float* taumax_d;
+
+	// Allocate device arrays
+	cudaMalloc( (void**) &tbx_d,    ARRAY_MEM_4 );
+	cudaMalloc( (void**) &tby_d,    ARRAY_MEM_4 );
+	cudaMalloc( (void**) &taumax_d, ARRAY_MEM_4 );
+
 	// Initialize max bed shear stress array
-	memset( taumax, 0.0f, ARRAY_MEM_4 );
+	cudaMemset( taumax_d, 0.0f, ARRAY_MEM_4 );
 
 
-	//	====================================== Device Arrays =======================================	//
+	//	====================================== Device arrays =======================================	//
 
 	// Initialize remaining device array pointers
 	float* etl_d;
@@ -395,9 +417,9 @@ int main( int argc, char *argv[] )
 	cudaMalloc( (void**) &qyl_d, ARRAY_MEM_4 );
 
 	// Initialize arrays
-	cudaMemset( etl_d, 0.0, ARRAY_MEM_4 );
-	cudaMemset( qxl_d, 0.0, ARRAY_MEM_4 );
-	cudaMemset( qyl_d, 0.0, ARRAY_MEM_4 );
+	cudaMemset( etl_d, 0.0f, ARRAY_MEM_4 );
+	cudaMemset( qxl_d, 0.0f, ARRAY_MEM_4 );
+	cudaMemset( qyl_d, 0.0f, ARRAY_MEM_4 );
 
 
 	// Initialize temporary device array pointers
@@ -439,10 +461,10 @@ int main( int argc, char *argv[] )
 	else
 	{
 		// Calculate dimensions for reduction kernel
-		calcReductionDims( REDUCT_THREADS, REDUCT_BLOCKS );
+		calcReductionDims( NUM_CELLS, REDUCT_THREADS, REDUCT_BLOCKS );
 
 		// Allocate velocity arrays on device
-		cudaMalloc( (void**) &vel_d, ARRAY_MEM_4 );
+		cudaMalloc( (void**) &vel_d,   ARRAY_MEM_4 );
 		cudaMalloc( (void**) &uvmax_d, REDUCT_BLOCKS*sizeof(float) );
 
 		// Initialize velocity array
@@ -472,7 +494,6 @@ int main( int argc, char *argv[] )
 	bool cpuThread2Exit = false;
 
 	// Debug control
-	bool debug = false;
 	int a = system("rm -f debug/*");
 
 	//	========================================= Main loop =========================================	//
@@ -508,7 +529,7 @@ int main( int argc, char *argv[] )
 				{
 					// Determine active cells and calculate timestep
 					driverActiveCellsTimeStep(	GRID, BLOCK, REDUCT_THREADS, REDUCT_BLOCKS, DTMIN, DTMAX, CRANT, DX, PRESET,
-							 	 	 	 	 	IALL_d, H_d, etu_d, qxu_d, qyu_d, iact_d, vel_d, uvmax_d, dt )
+							 	 	 	 	 	IALL_d, H_d, etu_d, qxu_d, qyu_d, iact_d, vel_d, uvmax_d, dt );
 				}
 
 				// Carry out wetting check
@@ -534,13 +555,13 @@ int main( int argc, char *argv[] )
 
 					// HYDMOD_Y
 					driverHYDMODY(	GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES, SSLOPE, dt, DX, ANGLAT, BETA,
-									IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d, iact_d, qxl_d, qyl_d, chz_d,
+									IWET_d, IALL_d, H_d, VARCHZ_d, qm_d, iact_d, etl_d, qxl_d, qyl_d, chz_d,
 									fx_d, fy_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
 
 
 					// TVD_Y
-					driverTVDY( GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
-								ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
+					driverTVDY( GRID, BLOCK, alter, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
+								ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d, etmax_d );
 
 
 					//	================================== X Direction ======================================	//
@@ -555,13 +576,13 @@ int main( int argc, char *argv[] )
 
 					// HYDMOD_X
 					driverHYDMODX(	GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES, SSLOPE, dt, DX, ANGLAT, BETA,
-									IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d, iact_d, qxl_d, qyl_d, chz_d,
+									IWET_d, IALL_d, H_d, VARCHZ_d, qm_d, iact_d, etl_d, qxl_d, qyl_d, chz_d,
 									fx_d, fy_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
 
 
 					// TVD_X
-					driverTVDX( GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
-								ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
+					driverTVDX( GRID, BLOCK, alter, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
+								ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d, etmax_d );
 				}
 				else
 				{
@@ -576,15 +597,14 @@ int main( int argc, char *argv[] )
 
 
 					// HYDMOD_X
-					driverHYDMODX(	GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
-									SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
-									iact_d, qxl_d, qyl_d, chz_d, fx_d, fy_d, ettmp_d, qxtmp_d, qytmp_d,
-									etu_d, qxu_d, qyu_d );
+					driverHYDMODX(	GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES, SSLOPE, dt, DX, ANGLAT, BETA,
+									IWET_d, IALL_d, H_d, VARCHZ_d, qm_d, iact_d, etl_d, qxl_d, qyl_d, chz_d,
+									fx_d, fy_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
 
 
 					// TVD_X
-					driverTVDX( GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
-								ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
+					driverTVDX( GRID, BLOCK, alter, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
+								ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d, etmax_d );
 
 
 					//	================================== Y Direction ======================================	//
@@ -599,20 +619,17 @@ int main( int argc, char *argv[] )
 
 					// HYDMOD_Y
 					driverHYDMODY(	GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES, SSLOPE, dt, DX, ANGLAT, BETA,
-									IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d, iact_d, qxl_d, qyl_d, chz_d,
+									IWET_d, IALL_d, H_d, VARCHZ_d, qm_d, iact_d, etl_d, qxl_d, qyl_d, chz_d,
 									fx_d, fy_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
 
 
 					// TVD_Y
-					driverTVDY( GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
-								ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
+					driverTVDY( GRID, BLOCK, alter, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
+								ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d, etmax_d );
 				}
 
-				// Calculate max water elevation
-
-
 				// Calculate bed shear stress
-
+				driverBedShearStress( GRID, BLOCK, NFLCHZ, PRESET, VARCHZ_d, H_d, etu_d, qxu_d, qyu_d, chz_d, tbx_d, tby_d, taumax_d );
 			}
 
 
@@ -628,6 +645,10 @@ int main( int argc, char *argv[] )
 					cudaMemcpy( qxu, qxu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
 					cudaMemcpy( qyu, qyu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
 
+					// Copy bed shear stress data back to host
+					cudaMemcpy( tbx, tbx_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+					cudaMemcpy( tby, tby_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+
 					// Update transfer flag
 					transfer = true;
 				}
@@ -639,8 +660,9 @@ int main( int argc, char *argv[] )
 					cudaMemcpy( qxu, qxu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
 					cudaMemcpy( qyu, qyu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
 
-//					cudaMemcpy( tbx, tbx_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
-//					cudaMemcpy( tby, tby_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+					// Copy bed shear stress data back to host
+					cudaMemcpy( tbx, tbx_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+					cudaMemcpy( tby, tby_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
 				}
 
 				// Reset transfer flag
@@ -713,36 +735,26 @@ int main( int argc, char *argv[] )
 
 	//	======================================== Deallocate host memory =====================================	//
 
-	// Deallocate main hydrodynamic arrays
+	// Deallocate monitoring point arrays
+	delete[] IMONIT;
+	delete[] JMONIT;
+
+	//Deallocate domain description array
+	delete[] IWET;
+
+	// Deallocate hydrodynamic arrays
 	delete[] H;
-	delete[] etl;
-	delete[] qxl;
-	delete[] qyl;
 	delete[] VARCHZ;
 	delete[] qm;
+	delete[] etmax;
+	delete[] taumax;
 
 	// Deallocate page-locked host arrays
 	cudaFreeHost( etu );
 	cudaFreeHost( qxu );
 	cudaFreeHost( qyu );
-
-	// Deallocate max elevation array
-	delete[] etmax;
-
-	// Deallocate shear stress arrays
-	delete[] tbx;
-	delete[] tby;
-	delete[] taumax;
-
-	// Deallocate monitoring point arrays
-	if( NMONIT > 0 )
-	{
-		delete[] IMONIT;
-		delete[] JMONIT;
-	}
-
-	//Deallocate domain description array
-	delete[] IWET;
+	cudaFreeHost( tbx );
+	cudaFreeHost( tby );
 
 
 	//	======================================= Deallocate device memory ====================================	//
@@ -785,9 +797,21 @@ int main( int argc, char *argv[] )
 	cudaFree( qyu_d );
 	cudaFree( VARCHZ_d );
 	cudaFree( qm_d );
+	cudaFree( etmax_d );
+	cudaFree( taumax_d );
+
 	cudaFree( etl_d );
 	cudaFree( qxl_d );
 	cudaFree( qyl_d );
+
+	cudaFree( tbx_d );
+	cudaFree( tby_d );
+
+	if( !dtConst )
+	{
+		cudaFree( vel_d );
+		cudaFree( uvmax_d );
+	}
 
 	// Deallocate temporary hydrodynamic arrays
 	cudaFree( ettmp_d );
@@ -797,7 +821,6 @@ int main( int argc, char *argv[] )
 	cudaFree( fx_d );
 	cudaFree( fy_d );
 
-	// Deallocate
 
 	// Clean up all runtime-related resources
 	cuCtxDestroy(ctx);

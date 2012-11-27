@@ -8,9 +8,10 @@ __global__ void kernelActiveCellsTimeStep(	const float PRESET, const bool* IALL,
 	// Determine if cell is active and calculate magnitude of velocity
 	if( IALL[I] )
 	{
-		bool wet = (H[I] + etu[I] > PRESET);
+		float DP = H[I] + etu[I];
+		bool WET = (DP > PRESET);
 
-		iact[I] = wet;
-		vel[I] = (wet) ? sqrt(9.81f*dp) + sqrt(powf(qxu[I],2) + powf(qyu[I],2)) / dp : 0.0f;
+		iact[I] = WET;
+		vel[I] = (WET) ? sqrtf(9.81f*DP) + sqrtf(powf(qxu[I],2) + powf(qyu[I],2)) / DP : 0.0f;
 	}
 }

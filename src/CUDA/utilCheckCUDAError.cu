@@ -1,6 +1,6 @@
 #include "Header_CU.h"
 
-void checkCUDAError( const char* msg )
+void utilCheckCUDAError( const char* msg )
 {
     cudaError_t err = cudaGetLastError();
 

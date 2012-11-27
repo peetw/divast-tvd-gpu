@@ -107,8 +107,8 @@ __global__ void TVDY_gradient_kernel(	const float DTDX, const bool* iact, const 
 	{	}
 	else if( act_s[I_s+1] )
 	{
-		float rplus = 1.0;
-		float rminus = 1.0;
+		float rplus = 1.0f;
+		float rminus = 1.0f;
 
 		if( (blockIdx.x == 0 && threadIdx.x == 0 && k == 0) ||
 			(blockIdx.x == gridDim.x-1 && threadIdx.x == blockDim.x-1 && k == N) ) // First and last columns
@@ -121,26 +121,26 @@ __global__ void TVDY_gradient_kernel(	const float DTDX, const bool* iact, const 
 			{	}
 			else
 			{
-				rminus = ttmp / ( 1.0E-15 + detm1[J]*detm1[J] + dqxm1[J]*dqxm1[J] + dqym1[J]*dqym1[J]);
+				rminus = ttmp / ( 1.0E-15f + detm1[J]*detm1[J] + dqxm1[J]*dqxm1[J] + dqym1[J]*dqym1[J]);
 			}
 
 			if( k == N && blockIdx.x == gridDim.x-1 && threadIdx.x == blockDim.x-2  ) // Second to last column
 			{	}
 			else
 			{
-				rplus = ttmp / ( 1.0E-15 + detm1[JP1]*detm1[JP1] + dqxm1[JP1]*dqxm1[JP1] + dqym1[JP1]*dqym1[JP1]);
+				rplus = ttmp / ( 1.0E-15f + detm1[JP1]*detm1[JP1] + dqxm1[JP1]*dqxm1[JP1] + dqym1[JP1]*dqym1[JP1]);
 			}
 		}
 
 		float dptmp = H[indx] + etl[indx];
-		float courant = DTDX * ( fabsf(qyl[indx]/dptmp) + sqrtf(9.81*dptmp) );
-		float ttmp = 0.125;
+		float courant = DTDX * ( fabsf(qyl[indx]/dptmp) + sqrtf(9.81f*dptmp) );
+		float ttmp = 0.125f;
 
-		if( courant < 0.5 )
-			ttmp = 0.5 * courant * (1.0 - courant);
+		if( courant < 0.5f )
+			ttmp = 0.5f * courant * (1.0f - courant);
 
-		gplus[indx] = ttmp * (1.0 - max( 0.0, min(2.0 * rplus, 1.0) ));
-		gminus[indx] = ttmp * (1.0 - max( 0.0, min(2.0 * rminus, 1.0) ));
+		gplus[indx] = ttmp * (1.0f - max( 0.0f, min(2.0f * rplus, 1.0f) ));
+		gminus[indx] = ttmp * (1.0f - max( 0.0f, min(2.0f * rminus, 1.0f) ));
 	}
 }
 
@@ -199,6 +199,12 @@ __global__ void TVDY_diffusion_kernel(	const bool* iact, const float* detm1, con
 		qxl[id] = ttmp * dqxm1[indx];
 		qyl[id] = ttmp * dqym1[indx];
 	}
+    else /////
+    {
+    	etl[id] = 0.0;
+    	qxl[id] = 0.0;
+    	qyl[id] = 0.0;
+    }
 }
 
 

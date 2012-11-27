@@ -16,4 +16,8 @@ __global__ void kernelFUFV(	const bool* iact, const float* H, const float* et, c
 		fx[indx] = qxtmp * u;
 		fy[indx] = qy[indx] * u;
 	}
+	else
+	{
+		fy[indx] = 0.0; /////
+	}
 }

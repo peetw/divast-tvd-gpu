@@ -1,26 +1,73 @@
 #include "Header_CU.h"
 
+/* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++	//
+
+				DIVAST-TVD DEVELOPED BY:
+
+				DR. DONGFANG LIANG, PROF. R.A. FALCONER, DR. BINLIANG LIN
+				SCHOOL OF ENGINEERING
+				CARDIFF UNIVERSITY
+				CARDIFF, CF24 3TB
+				UNITED KINGDOM
+
+				MATHEMATICAL MODEL "DIVAST-TVD": - (C) COPYRIGHT 2005-2006
+				(DIVAST - DEPTH INTEGRATED VELOCITIES AND SOLUTE TRANSPORT)
+				(TVD - TOTAL VARIATION DIMINISHING)
+
+
+				GPU ADAPTATION DEVELOPED BY:
+
+				PETER WHITTAKER (RESEARCH STUDENT)
+				SCHOOL OF ENGINEERING
+				CARDIFF UNIVERSITY
+				CARDIFF, CF24 3TB
+				UNITED KINGDOM
+
+				LATEST VER.: JUNE 2011
+
+				MODEL REQUIRES: ( 50 + (IMAX*JMAX*63)/1024^2 ) MB OF AVAILABLE GRAPHICS CARD RAM
+
+// ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++	*/
+
+
 
 // Main program
-void cudaMain()
+int main()
 {
+	//	====================================== Timing log file ==============================================	//
+
+	ofstream fileTiming;
+	fileTiming.open("timing.dat");
+
+	time_t startDate;
+	time(&startDate);
+
+	fileTiming	<< "*******************************************************************\n"
+				<< " START DATE AND TIME: " << ctime(&startDate)
+				<< "*******************************************************************\n";
+
+	struct timespec startTotal, endTotal;
+	struct timespec startInit, endInit;
+	struct timespec startCalcs, endCalcs;
+	struct timespec start, end;
+
+	clock_gettime( CLOCK_REALTIME, &startTotal );
+	clock_gettime( CLOCK_REALTIME, &startInit );
+
 	//	=================================== Initialize GPU device ===========================================	//
 
-	// Choose device, create context and create streams for asynchronous transfers
+	// Choose device and create context
 	cuInit(0);
 	CUdevice dev;
 	cuDeviceGet(&dev, 0);
 	CUcontext ctx;
 	cuCtxCreate(&ctx, 0, dev);
-	cudaStream_t stream[12];
-	for( unsigned int i = 0; i < 12; i++ )
-		cudaStreamCreate(&stream[i]);
 
 
 	//	=================================== Filenames and locations =========================================	//
 
 	// Max filename length
-	const size_t STR_LEN = 50;
+	const size_t STR_LEN = 256;
 
 	// Input file names
 	char filenameParamsIn[STR_LEN];
@@ -253,14 +300,18 @@ void cudaMain()
 
 	// Open output file for monitoring point data
 	ofstream fileMonPoints;
-	fileMonPoints.open( filenameMPointsOut );
 
-	fileMonPoints << "Time (min)" << "\tTotal vol (m3)";
+	if( NMONIT > 0 )
+	{
+		fileMonPoints.open( filenameMPointsOut );
 
-	for( unsigned int i = 1; i <= NMONIT; i++ )
-		fileMonPoints << "\t\tE(" << i << ")\t\t\tQX(" << i << ")\t\t\tQY(" << i << ")\t\t";
+		fileMonPoints << "Time (min)" << "\tTotal vol (m3)";
 
-	fileMonPoints << "\n";
+		for( unsigned int i = 1; i <= NMONIT; i++ )
+			fileMonPoints << "\t\tE(" << i << ")\t\t\tQX(" << i << ")\t\t\tQY(" << i << ")\t\t";
+
+		fileMonPoints << "\n";
+	}
 
 
 	//	========================================= Domain description ========================================	//
@@ -286,9 +337,9 @@ void cudaMain()
 	cudaMalloc( (void**) &iact_d, ARRAY_MEM_1 );
 
 	// Transfer data to device
-	cudaMemcpyAsync( IWET_d, IWET, ARRAY_MEM_1, cudaMemcpyHostToDevice, stream[0] );
-	cudaMemcpyAsync( IALL_d, IALL, ARRAY_MEM_1, cudaMemcpyHostToDevice, stream[1] );
-	cudaMemsetAsync( iact_d, false, ARRAY_MEM_1, stream[2] );
+	cudaMemcpy( IWET_d, IWET, ARRAY_MEM_1, cudaMemcpyHostToDevice );
+	cudaMemcpy( IALL_d, IALL, ARRAY_MEM_1, cudaMemcpyHostToDevice );
+	cudaMemset( iact_d, false, ARRAY_MEM_1 );
 
 	// Deallocate host memory
 	cudaFreeHost( IALL );
@@ -316,12 +367,12 @@ void cudaMain()
 	cudaMalloc( (void**) &qm_d,     ARRAY_MEM_4 );
 
 	// Transfer data to device
-	cudaMemcpyAsync( H_d,      H,      ARRAY_MEM_4, cudaMemcpyHostToDevice, stream[3] );
-	cudaMemcpyAsync( etu_d,    etu,    ARRAY_MEM_4, cudaMemcpyHostToDevice, stream[4] );
-	cudaMemcpyAsync( qxu_d,    qxu,    ARRAY_MEM_4, cudaMemcpyHostToDevice, stream[5] );
-	cudaMemcpyAsync( qyu_d,    qyu,    ARRAY_MEM_4, cudaMemcpyHostToDevice, stream[6] );
-	cudaMemcpyAsync( VARCHZ_d, VARCHZ, ARRAY_MEM_4, cudaMemcpyHostToDevice, stream[7] );
-	cudaMemcpyAsync( qm_d,     qm,     ARRAY_MEM_4, cudaMemcpyHostToDevice, stream[8] );
+	cudaMemcpy( H_d,      H,      ARRAY_MEM_4, cudaMemcpyHostToDevice );
+	cudaMemcpy( etu_d,    etu,    ARRAY_MEM_4, cudaMemcpyHostToDevice );
+	cudaMemcpy( qxu_d,    qxu,    ARRAY_MEM_4, cudaMemcpyHostToDevice );
+	cudaMemcpy( qyu_d,    qyu,    ARRAY_MEM_4, cudaMemcpyHostToDevice );
+	cudaMemcpy( VARCHZ_d, VARCHZ, ARRAY_MEM_4, cudaMemcpyHostToDevice );
+	cudaMemcpy( qm_d,     qm,     ARRAY_MEM_4, cudaMemcpyHostToDevice );
 
 	// Initialize remaining device array pointers
 	float* etl_d;
@@ -333,9 +384,9 @@ void cudaMain()
 	cudaMalloc( (void**) &qxl_d, ARRAY_MEM_4 );
 	cudaMalloc( (void**) &qyl_d, ARRAY_MEM_4 );
 
-	cudaMemsetAsync( etl_d, 0.0, ARRAY_MEM_4, stream[9] );
-	cudaMemsetAsync( qxl_d, 0.0, ARRAY_MEM_4, stream[10] );
-	cudaMemsetAsync( qyl_d, 0.0, ARRAY_MEM_4, stream[11] );
+	cudaMemset( etl_d, 0.0, ARRAY_MEM_4 );
+	cudaMemset( qxl_d, 0.0, ARRAY_MEM_4 );
+	cudaMemset( qyl_d, 0.0, ARRAY_MEM_4 );
 
 	// Open output file for domain
 	ofstream fileDomain;
@@ -354,159 +405,325 @@ void cudaMain()
 
 	// Initialize loop control variables
 	unsigned int numStep = 0;
-	float time = 0.0;
+	float timeSim = 0.0;
 	float timeMon = 0.0;
 	float timeOut = 0.0;
 	bool alter = false;
 	bool monPoint = false;
-	struct timespec startLoop, endLoop;
+	bool barrierCheck = true;
+	bool cpuThread1Exit = false;
+	bool cpuThread2Exit = false;
+	bool cpuThread3Exit = false;
 
+	// Initialize timing variables
+	double tsecCalcs = 0.0;
+	double tsecHydmodX = 0.0;
+	double tsecTvdX = 0.0;
+	double tsecHydmodY = 0.0;
+	double tsecTvdY = 0.0;
 
 	//	============================================= Main loop =============================================	//
 
 	// Begin modelling
+	clock_gettime( CLOCK_REALTIME, &endInit );
+	double tsecInit = calcElapsedTime( &startInit, &endInit );
+	outputTiming( fileTiming, "\n\nINITIALIZATION:", tsecInit );
+
 	printf("\n\n\t\t*** MODELLING STARTED *** \n");
-	clock_gettime( CLOCK_REALTIME, &startLoop );
 
-	// Start loop
-	while ( time < TIMESM )
+	// Launch CPU threads
+	unsigned int cpuThreadId;
+	omp_set_num_threads(4);
+	#pragma omp parallel private( cpuThreadId )
 	{
-		//	============================== Pre-hydrodynamic calculations ====================================	//
+		cpuThreadId = omp_get_thread_num();
 
-		// Determine active cells
-		driverActiveCells( stream, GRID, BLOCK, PRESET, IALL_d, H_d, etu_d, iact_d );
-
-		// Calculate time step and carry out wetting check
-		driverTimeStepWetting(	stream, ARRAY_MEM_4, GRID, BLOCK, calcTStep, DTMIN, DTMAX, CRANT, DX, PRESET,
-								IWET_d, iact_d, H_d, qxu_d, qyu_d, uvmax, &dt, etu_d );
-
-		// Update current time and step number
-		time += dt;
-		numStep++;
-
-		// Alternate order of X and Y
-		alter = !alter;
-		if ( alter )
+		// Start loop
+		while ( timeSim < TIMESM )
 		{
-			//	====================================== Y Direction ==========================================	//
+			//	============================ Pre-hydrodynamic calculations ==================================	//
 
-			// HYDBND_Y
-			driverHydbnd(	stream, IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1, NQY2,
-							NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, time, NUMDATA_d, TDATA_d, VDATA_d,
-							ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d, QX8_d, QX9_d, QY1_d, QY2_d,
-							QY8_d, QY9_d, QM9_d, CUL_d, H_d, etu_d, qxu_d, qyu_d, qm_d );
+			// Do main serial calculations on master thread while other threads handle writing output
+			#pragma omp master
+			{
+				clock_gettime( CLOCK_REALTIME, &startCalcs );
 
-			// Reset variables
-			driverReset( stream, GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+				// Determine active cells
+				driverActiveCells( GRID, BLOCK, PRESET, IALL_d, H_d, etu_d, iact_d );
 
-			// HYDMOD_Y
-			driverHYDMODY(	stream, ARRAY_MEM_1, ARRAY_MEM_4, GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
-							SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
-							iact_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
+				// Calculate time step and carry out wetting check
+				driverTimeStepWetting(	ARRAY_MEM_4, GRID, BLOCK, calcTStep, DTMIN, DTMAX, CRANT, DX, PRESET,
+										IWET_d, iact_d, H_d, qxu_d, qyu_d, uvmax, &dt, etu_d );
 
-			// TVD_Y
-			driverTVDY(	stream, ARRAY_MEM_4, GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
-						etu_d, qxu_d, qyu_d );
+				// Update current time and step number
+				timeSim += dt;
+				numStep++;
+
+				// Alternate order of X and Y
+				alter = !alter;
+				if ( alter )
+				{
+					//	================================== Y Direction ======================================	//
+
+					// HYDBND_Y
+					driverHydbnd(	IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1,
+									NQY2, NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, timeSim, NUMDATA_d,
+									TDATA_d, VDATA_d, ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d,
+									QX8_d, QX9_d, QY1_d, QY2_d, QY8_d, QY9_d, QM9_d, CUL_d, H_d,
+									etu_d, qxu_d, qyu_d, qm_d );
 
 
-			//	====================================== X Direction ==========================================	//
+					// Reset variables
+					driverReset( GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
 
-			// HYDBND_X
-			driverHydbnd(	stream, IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1, NQY2,
-							NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, time, NUMDATA_d, TDATA_d, VDATA_d,
-							ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d, QX8_d, QX9_d, QY1_d, QY2_d,
-							QY8_d, QY9_d, QM9_d, CUL_d, H_d, etu_d, qxu_d, qyu_d, qm_d );
 
-			// Reset variables
-			driverReset( stream, GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+					// HYDMOD_Y
+					clock_gettime( CLOCK_REALTIME, &start );
 
-			// HYDMOD_X
-			driverHYDMODX(	stream, ARRAY_MEM_1, ARRAY_MEM_4, GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
-							SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
-							iact_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
+					driverHYDMODY(	ARRAY_MEM_1, ARRAY_MEM_4, GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
+									SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
+									iact_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
 
-			// TVD_X
-			driverTVDX( stream, ARRAY_MEM_4, GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
-						etu_d, qxu_d, qyu_d );
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecHydmodY = tsecHydmodY + calcElapsedTime( &start, &end );
+
+
+					// TVD_Y
+					clock_gettime( CLOCK_REALTIME, &start );
+
+					driverTVDY(	ARRAY_MEM_4, GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
+								etu_d, qxu_d, qyu_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecTvdY = tsecTvdY + calcElapsedTime( &start, &end );
+
+
+					//	================================== X Direction ======================================	//
+
+					// HYDBND_X
+					driverHydbnd(	IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1,
+									NQY2, NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, timeSim, NUMDATA_d,
+									TDATA_d, VDATA_d, ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d,
+									QX8_d, QX9_d, QY1_d, QY2_d, QY8_d, QY9_d, QM9_d, CUL_d, H_d,
+									etu_d, qxu_d, qyu_d, qm_d );
+
+
+					// Reset variables
+					driverReset( GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+
+
+					// HYDMOD_X
+					clock_gettime( CLOCK_REALTIME, &start );
+
+					driverHYDMODX(	ARRAY_MEM_1, ARRAY_MEM_4, GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
+									SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
+									iact_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecHydmodX = tsecHydmodX + calcElapsedTime( &start, &end );
+
+
+					// TVD_X
+					clock_gettime( CLOCK_REALTIME, &start );
+
+					driverTVDX( ARRAY_MEM_4, GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
+								etu_d, qxu_d, qyu_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecTvdX = tsecTvdX + calcElapsedTime( &start, &end );
+				}
+				else
+				{
+					//	================================== X Direction ======================================	//
+
+					// HYDBND_X
+					driverHydbnd(	IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1,
+									NQY2, NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, timeSim, NUMDATA_d,
+									TDATA_d, VDATA_d, ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d,
+									QX8_d, QX9_d, QY1_d, QY2_d, QY8_d, QY9_d, QM9_d, CUL_d, H_d,
+									etu_d, qxu_d, qyu_d, qm_d );
+
+					// Reset variables
+					driverReset( GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+
+
+					// HYDMOD_X
+					clock_gettime( CLOCK_REALTIME, &start );
+
+					driverHYDMODX(	ARRAY_MEM_1, ARRAY_MEM_4, GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
+									SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
+									iact_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecHydmodX = tsecHydmodX + calcElapsedTime( &start, &end );
+
+
+					// TVD_X
+					clock_gettime( CLOCK_REALTIME, &start );
+
+					driverTVDX( ARRAY_MEM_4, GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
+								etu_d, qxu_d, qyu_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecTvdX = tsecTvdX + calcElapsedTime( &start, &end );
+
+
+					//	================================== Y Direction ======================================	//
+
+					// HYDBND_Y
+					driverHydbnd(	IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1,
+									NQY2, NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, timeSim, NUMDATA_d,
+									TDATA_d, VDATA_d, ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d,
+									QX8_d, QX9_d, QY1_d, QY2_d, QY8_d, QY9_d, QM9_d, CUL_d, H_d,
+									etu_d, qxu_d, qyu_d, qm_d );
+
+
+					// Reset variables
+					driverReset( GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+
+
+					// HYDMOD_Y
+					clock_gettime( CLOCK_REALTIME, &start );
+
+					driverHYDMODY(	ARRAY_MEM_1, ARRAY_MEM_4, GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
+									SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
+									iact_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecHydmodY = tsecHydmodY + calcElapsedTime( &start, &end );
+
+
+					// TVD_Y
+					clock_gettime( CLOCK_REALTIME, &start );
+
+					driverTVDY(	ARRAY_MEM_4, GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
+								etu_d, qxu_d, qyu_d );
+
+					clock_gettime( CLOCK_REALTIME, &end );
+					tsecTvdY = tsecTvdY + calcElapsedTime( &start, &end );
+				}
+
+				// Update timing info for hydrodynamic calculations
+				clock_gettime( CLOCK_REALTIME, &endCalcs );
+				tsecCalcs = tsecCalcs + calcElapsedTime( &startCalcs, &endCalcs );
+			}
+
+
+			//	====================================== Output data ==========================================	//
+
+			// Only the master thread can interact with the GPU
+			#pragma omp master
+			{
+				// Copy water level data back to the host
+				cudaMemcpy( etu, etu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+
+				if( timeSim > timeMon && NMONIT > 0 )
+				{
+					// Copy velocity data back to host
+					cudaMemcpy( qxu, qxu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+					cudaMemcpy( qyu, qyu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+
+					// Update transfer flag
+					monPoint = true;
+				}
+
+				if( (timeSim > timeOut) && !monPoint )
+				{
+					// Copy velocity data back to host
+					cudaMemcpy( qxu, qxu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+					cudaMemcpy( qyu, qyu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+				}
+
+				// Reset transfer flag
+				monPoint = false;
+			}
+
+			// Output threads wait for master thread to finish copying data back to the host
+			if( barrierCheck )
+			{
+				#pragma omp barrier
+			}
+
+			// Update max water elevation for each cell
+			if(  cpuThreadId == 1 ||
+				(cpuThreadId == 0 && cpuThread1Exit == true) )
+			{
+				calcMaxWaterLvl( ARRAY_MEM_1, etu, etmax );
+				//printf("\ncalcMaxWaterLvl - time: %f\t numstep: %u\t cpuThreadId: %u\t cpuThread1Exit: %u\t barrierCheck: %u", timeSim, numStep, cpuThreadId, cpuThread1Exit, barrierCheck);
+			}
+
+			// Ouput monitoring point data
+			if( (cpuThreadId == 2 && timeSim > timeMon && NMONIT > 0) ||
+				(cpuThreadId == 0 && timeSim > timeMon && cpuThread2Exit == true && NMONIT > 0) )
+			{
+				outputMonPoints(	fileMonPoints, ARRAY_MEM_1, JMAX, NMONIT, numStep, DX, TMONIT, timeSim,
+									IMONIT, JMONIT, H, etu, qxu, qyu, timeMon );
+			}
+
+			// Ouput whole domain data
+			if( (cpuThreadId == 3 && (timeSim > timeOut)) ||
+				(cpuThreadId == 0 && (timeSim > timeOut) && cpuThread3Exit == true) )
+			{
+				printf("\nTime step: %9u\t;\tTime (s): %f", numStep, timeSim);
+				outputDomain( fileDomain, IMAX, JMAX, DX, TPRINT, timeSim, IWET, H, etu, qxu, qyu, timeOut );
+//				printf("\noutputDomain - time: %f\t numstep: %u\t cpuThreadId: %u\t cpuThread3Exit: %u\t barrierCheck: %u", timeSim, numStep, cpuThreadId, cpuThread3Exit, barrierCheck);
+			}
 		}
-		else
-		{
-			//	====================================== X Direction ==========================================	//
 
-			// HYDBND_X
-			driverHydbnd(	stream, IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1, NQY2,
-							NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, time, NUMDATA_d, TDATA_d, VDATA_d,
-							ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d, QX8_d, QX9_d, QY1_d, QY2_d,
-							QY8_d, QY9_d, QM9_d, CUL_d, H_d, etu_d, qxu_d, qyu_d, qm_d );
+		//	========================================== End of main loop =========================================	//
 
-			// Reset variables
-			driverReset( stream, GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
+		// Update barrierCheck once output threads leave the main loop to avoid master thread hanging
+		barrierCheck = false;
+		if( cpuThreadId == 1 )
+			cpuThread1Exit = true;
+		if( cpuThreadId == 2 )
+			cpuThread2Exit = true;
+		if( cpuThreadId == 3 )
+			cpuThread3Exit = true;
 
-			// HYDMOD_X
-			driverHYDMODX(	stream, ARRAY_MEM_1, ARRAY_MEM_4, GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
-							SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
-							iact_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
-
-			// TVD_X
-			driverTVDX( stream, ARRAY_MEM_4, GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
-						etu_d, qxu_d, qyu_d );
-
-
-			//	====================================== Y Direction ==========================================	//
-
-			// HYDBND_Y
-			driverHydbnd(	stream, IMAX, DX, NET1, NET2, NET3, NET4, NET8, NET9, NQX1, NQX2, NQX8, NQX9, NQY1, NQY2,
-							NQY8, NQY9, NQM9, NCUL, NDATASET, NUMDATAM, PRESET, time, NUMDATA_d, TDATA_d, VDATA_d,
-							ET1_d, ET2_d, ET3_d, ET4_d, ET8_d, ET9_d, QX1_d, QX2_d, QX8_d, QX9_d, QY1_d, QY2_d,
-							QY8_d, QY9_d, QM9_d, CUL_d, H_d, etu_d, qxu_d, qyu_d, qm_d );
-
-			// Reset variables
-			driverReset( stream, GRID, BLOCK, IALL_d, etu_d, qxu_d, qyu_d, etl_d, qxl_d, qyl_d );
-
-			// HYDMOD_Y
-			driverHYDMODY(	stream, ARRAY_MEM_1, ARRAY_MEM_4, GRID, BLOCK, NFLCHZ, PRESET, DPMIN, PRESES,
-							SSLOPE, dt, DX, ANGLAT, BETA, IWET_d, IALL_d, H_d, etl_d, VARCHZ_d, qm_d,
-							iact_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d );
-
-			// TVD_Y
-			driverTVDY(	stream, ARRAY_MEM_4, GRID, BLOCK, dt, DX, IWET_d, iact_d, H_d, etl_d, qxl_d, qyl_d,
-						etu_d, qxu_d, qyu_d );
-		}
-
-
-		//	======================================== Output data ============================================	//
-
-		// Update max water elevation for each cell
-		calcMaxWaterLvl( stream, ARRAY_MEM_4, etu_d, etu, etmax );
-
-		// Ouput monitoring point data
-		if( time > timeMon )
-			outputMonPoints(	stream, fileMonPoints, ARRAY_MEM_4, JMAX, NMONIT, numStep, DX, TMONIT, time,
-								IMONIT, JMONIT, H, etu, qxu_d, qyu_d, qxu, qyu, monPoint, timeMon);
-
-		// Ouput whole domain data
-		if( time > timeOut )
-			outputDomain(	stream, fileDomain, ARRAY_MEM_4, IMAX, JMAX, DX, TPRINT, time, monPoint, IWET, H,
-							etu, qxu_d, qyu_d, qxu, qyu, timeOut );
-
-		monPoint = false;
+		// Make sure all threads have finished
+		#pragma omp barrier
 	}
 
-	//	========================================== End of main loop =========================================	//
 
 	// Modelling complete
-	clock_gettime( CLOCK_REALTIME, &endLoop );
-	printElapsedTime( "\n\n\t\t*** MODELLING COMPLETE ***\n\nTime taken:", &startLoop, &endLoop );
+	printf( "\n\n\t\t*** MODELLING COMPLETE ***\n\n" );
 
 	// Output max water elevation data
-	outputMaxWaterLvl(	fileDomain, IMAX, JMAX, DX, H, etmax );
+	outputMaxWaterLvl( fileDomain, IMAX, JMAX, DX, H, etmax );
 
 	// Process output data for plotting
-	process_output_data_( &IMAX, &JMAX, &DX, &TIMESM, &TPRINT );
+	//process_output_data_( &IMAX, &JMAX, &DX, &TIMESM, &TPRINT );
+
+
+	// Output timing data to log file
+	clock_gettime( CLOCK_REALTIME, &endTotal );
+	double tsecTotal = calcElapsedTime( &startTotal, &endTotal );
+
+	outputTiming( fileTiming, "\n\n\n\nHYDRO CALCS:   ", tsecCalcs );
+
+	outputTiming( fileTiming, "\n\n\n\tHYDMODX:   ", tsecHydmodX );
+	outputTiming( fileTiming, "\n\n\tTVDX:      ", tsecTvdX );
+
+	outputTiming( fileTiming, "\n\n\n\tHYDMODY:   ", tsecHydmodY );
+	outputTiming( fileTiming, "\n\n\tTVDY:      ", tsecTvdY );
+
+	outputTiming( fileTiming, "\n\n\n\nTOTAL TIME:    ", tsecTotal );
+
+
+	time_t endDate;
+	time( &endDate );
+
+	fileTiming	<< "\n\n\n*******************************************************************\n"
+				<< " FINISH DATE AND TIME: " << ctime(&endDate)
+				<< "*******************************************************************";
 
 	// Close output files
-	fileMonPoints.close();
+	if( NMONIT > 0 )
+		fileMonPoints.close();
+
 	fileDomain.close();
+	fileTiming.close();
 
 
 	//	======================================== Deallocate host memory =====================================	//
@@ -525,8 +742,11 @@ void cudaMain()
 	cudaFreeHost( uvmax );
 
 	// Deallocate monitoring point arrays
-	delete[] IMONIT;
-	delete[] JMONIT;
+	if( NMONIT > 0 )
+	{
+		delete[] IMONIT;
+		delete[] JMONIT;
+	}
 
 	//Deallocate domain description array
 	cudaFreeHost( IWET );
@@ -581,7 +801,7 @@ void cudaMain()
 	cuCtxDetach(ctx);
 	cudaThreadExit();
 
-	return;
+	return 0;
 }
 
 
@@ -600,7 +820,7 @@ wetting_( &IMAX, &JMAX, &PRESET, &PRESET2, IWET, iact, etu );
 
 hydbnd_(	&IMAX, &JMAX, &NET1, &NET2, &NET3, &NET4, &NET8, &NET9,
 			&NQX1, &NQX2, &NQX8, &NQX9, &NQY1, &NQY2, &NQY8, &NQY9, &NQM9, &NCUL,
-			&NDATASET, &NUMDATAM, NUMDATA, &time, &DX, &PRESET, H, TDATA, VDATA,
+			&NDATASET, &NUMDATAM, NUMDATA, &timeSim, &DX, &PRESET, H, TDATA, VDATA,
 			ET1, ET2, ET3, ET4, ET8, ET9,
 			QX1, QX2, QX8, QX9, QY1, QY2, QY8, QY9, QM9, CUL,
 			etu, qxu, qyu, qm );

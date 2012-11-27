@@ -1,7 +1,7 @@
 #include "Header_CU.h"
 
 
-void driverTVDY(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
+void driverTVDY(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 					const float dt, const float DX, const bool* IWET_d, const bool* iact_d,
 					const float* H_d, float* etl_d, float* qxl_d, float* qyl_d,
 					float* etu_d, float* qxu_d, float* qyu_d )
@@ -41,6 +41,12 @@ void driverTVDY(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID
 		cudaMalloc( (void**) &gplus_d,  ARRAY_MEM_4 );
 		cudaMalloc( (void**) &gminus_d, ARRAY_MEM_4 );
 
+		// Set elements to zero
+//		cudaMemset( detm1_d,  0.0, ARRAY_MEM_4 );
+//		cudaMemset( dqxm1_d,  0.0, ARRAY_MEM_4 );
+//		cudaMemset( dqym1_d,  0.0, ARRAY_MEM_4 );
+//		cudaMemset( gplus_d,  0.0, ARRAY_MEM_4 );
+//		cudaMemset( gminus_d, 0.0, ARRAY_MEM_4 );
 
 		//==============================================//
 		//												//
@@ -48,21 +54,12 @@ void driverTVDY(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID
 		//												//
 		//==============================================//
 
-		// Set elements to zero
-		cudaMemsetAsync( detm1_d, 0.0, ARRAY_MEM_4, stream[0] );
-		cudaMemsetAsync( dqxm1_d, 0.0, ARRAY_MEM_4, stream[1] );
-		cudaMemsetAsync( dqym1_d, 0.0, ARRAY_MEM_4, stream[2] );
-
 		// Calculate shared memory size
 		shared_mem = (BLOCK.x + 1) * BLOCK.y * sizeof(int);
 
-		// Wait until memset complete
-		cudaStreamSynchronize( stream[1] );
-		cudaStreamSynchronize( stream[2] );
-
 		// Launch kernel
-		TVDY_delta_kernel<<< GRID, BLOCK, shared_mem, stream[0] >>>(	iact_d, etl_d, qxl_d, qyl_d,
-																		detm1_d, dqxm1_d, dqym1_d, 0, 0 );
+		TVDY_delta_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, etl_d, qxl_d, qyl_d, detm1_d, dqxm1_d, dqym1_d,
+															0, 0 );
 		checkCUDAError( "TVDY Delta kernel" );
 
 
@@ -72,21 +69,12 @@ void driverTVDY(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID
 		//												//
 		//==============================================//
 
-		// Set elements to zero
-		cudaMemsetAsync( gplus_d,  0.0, ARRAY_MEM_4, stream[1] );
-		cudaMemsetAsync( gminus_d, 0.0, ARRAY_MEM_4, stream[2] );
-
 		// Calculate shared memory size
 		shared_mem = (BLOCK.x + 2) * BLOCK.y * sizeof(int);
 
-		// Wait until memset complete
-		cudaStreamSynchronize( stream[1] );
-		cudaStreamSynchronize( stream[2] );
-
 		// Launch kernel
-		TVDY_gradient_kernel<<< GRID, BLOCK, shared_mem, stream[0] >>>( 	DTDX, iact_d, H_d, etl_d, qyl_d,
-																			detm1_d, dqxm1_d, dqym1_d,
-																			gplus_d, gminus_d, 0, 0, 0 );
+		TVDY_gradient_kernel<<< GRID, BLOCK, shared_mem >>>( 	DTDX, iact_d, H_d, etl_d, qyl_d, detm1_d, dqxm1_d,
+																dqym1_d, gplus_d, gminus_d, 0, 0, 0 );
 		checkCUDAError( "TVDY Grad kernel" );
 
 
@@ -96,25 +84,17 @@ void driverTVDY(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID
 		//												//
 		//==============================================//
 
-		// Wait until gradient kernel complete
-		cudaStreamSynchronize( stream[0] );
-
-		// Reuse device memory
-		cudaMemsetAsync( etl_d, 0.0, ARRAY_MEM_4, stream[0] );
-		cudaMemsetAsync( qxl_d, 0.0, ARRAY_MEM_4, stream[1] );
-		cudaMemsetAsync( qyl_d, 0.0, ARRAY_MEM_4, stream[2] );
+//		// Reuse device memory
+//		cudaMemset( etl_d, 0.0, ARRAY_MEM_4 );
+//		cudaMemset( qxl_d, 0.0, ARRAY_MEM_4 );
+//		cudaMemset( qyl_d, 0.0, ARRAY_MEM_4 );
 
 		// Calculate shared memory size
 		shared_mem = (BLOCK.x + 1) * BLOCK.y * sizeof(int);
 
-		// Wait until memset complete
-		cudaStreamSynchronize( stream[1] );
-		cudaStreamSynchronize( stream[2] );
-
 		// Launch kernel
-		TVDY_diffusion_kernel<<< GRID, BLOCK, shared_mem, stream[0] >>>(	iact_d, detm1_d, dqxm1_d, dqym1_d,
-																			gplus_d, gminus_d, etl_d, qxl_d, qyl_d,
-																			0, 0 );
+		TVDY_diffusion_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, detm1_d, dqxm1_d, dqym1_d, gplus_d, gminus_d,
+																etl_d, qxl_d, qyl_d, 0, 0 );
 		checkCUDAError( "TVDY Diff kernel" );
 
 
@@ -125,7 +105,7 @@ void driverTVDY(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID
 		//==============================================//
 
 		// Launch kernel
-		TVDY_post_kernel<<< GRID, BLOCK, 0, stream[0] >>>( IWET_d, iact_d, etl_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d, 0, 0 );
+		TVDY_post_kernel<<< GRID, BLOCK >>>( IWET_d, iact_d, etl_d, qxl_d, qyl_d, etu_d, qxu_d, qyu_d, 0, 0 );
 		checkCUDAError( "TVDY Post kernel" );
 	}
 	else

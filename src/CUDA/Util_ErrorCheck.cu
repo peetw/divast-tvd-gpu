@@ -3,10 +3,11 @@
 void checkCUDAError( const char* msg )
 {
     cudaError_t err = cudaGetLastError();
-    if( cudaSuccess != err)
+
+    if( err != cudaSuccess )
     {
-        fprintf(stderr, "Cuda error: %s: %s.\n", msg,
-                                  cudaGetErrorString( err) );
-        exit(EXIT_FAILURE);
+    	fprintf( stderr, "Cuda error:\n%s: %s.\n\n", msg, cudaGetErrorString( err ) );
+
+        exit( EXIT_FAILURE );
     }
 }

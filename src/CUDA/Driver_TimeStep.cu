@@ -1,6 +1,6 @@
 #include "Header_CU.h"
 
-void driverTimeStepWetting(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
+void driverTimeStepWetting(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 							const bool calcTStep, const float DTMIN, const float DTMAX, const float CRANT,
 							const float DX, const float PRESET, const bool* IWET_d, const bool* iact_d,
 							const float* H_d, const float* qxu_d, const float* qyu_d,
@@ -13,7 +13,7 @@ void driverTimeStepWetting(	cudaStream_t* stream, const size_t ARRAY_MEM_4, cons
 		cudaMalloc( (void**) &uvmax_d, ARRAY_MEM_4 );
 
 		// Launch time step kernel
-		kernelTimeStep<<< GRID, BLOCK, 0, stream[0] >>>( iact_d, H_d, etu_d, qxu_d, qyu_d, uvmax_d );
+		kernelTimeStep<<< GRID, BLOCK >>>( iact_d, H_d, etu_d, qxu_d, qyu_d, uvmax_d );
 		checkCUDAError( "TimeStep kernel" );
 
 		// Copy data back to host
@@ -23,7 +23,7 @@ void driverTimeStepWetting(	cudaStream_t* stream, const size_t ARRAY_MEM_4, cons
 		cudaFree( uvmax_d );
 
 		// Launch wetting check kernel
-		kernelWetting<<< GRID, BLOCK, 0, stream[0] >>>( PRESET, IWET_d, iact_d, etu_d );
+		kernelWetting<<< GRID, BLOCK >>>( PRESET, IWET_d, iact_d, etu_d );
 		checkCUDAError( "Wetting kernel" );
 
 		//Determine max value across domain
@@ -47,7 +47,7 @@ void driverTimeStepWetting(	cudaStream_t* stream, const size_t ARRAY_MEM_4, cons
 	else
 	{
 		// Launch wetting check kernel
-		kernelWetting<<< GRID, BLOCK, 0, stream[0] >>>( PRESET, IWET_d, iact_d, etu_d );
+		kernelWetting<<< GRID, BLOCK >>>( PRESET, IWET_d, iact_d, etu_d );
 		checkCUDAError( "Wetting kernel" );
 	}
 }

@@ -7,7 +7,7 @@ void outputMaxWaterLvl(	ostream &fileDomain, const int IMAX, const int JMAX, con
 	fileDomain.precision(7);
 	fileDomain	<< "MAX WATER ELEVATION\n"
 				<< "IMAX:\t" << IMAX << "\tJMAX:\t" << JMAX << "\n"
-				<< "X\t\t\t\tY\t\t\t\tH\t\t\t\tETMAX" << "\n\n";
+				<< "X\t\t\t\tY\t\t\t\tH\t\t\t\tETMAX" << "\n";
 
 	for( unsigned int j = 0; j < JMAX; j++ )
 	{
@@ -18,6 +18,6 @@ void outputMaxWaterLvl(	ostream &fileDomain, const int IMAX, const int JMAX, con
 			fileDomain	<< scientific << i*DX << "\t" << j*DX << "\t" << H[indx] << "\t" << etmax[indx] << "\n";
 		}
 
-		fileDomain << "\n";
+//		fileDomain << "\n";
 	}
 }

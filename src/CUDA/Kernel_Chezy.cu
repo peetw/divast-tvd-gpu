@@ -9,28 +9,28 @@ __global__ void kernelChezy( 	const int NFLCHZ, const bool* iact, const float* V
 	// MANNING FORMULA
 	if( NFLCHZ == 2 && iact[I] )
 	{
-		chz[I] = powf((H[I] + et[I]),0.166667) / VARCHZ[I];
+		chz[I] = powf((H[I] + et[I]),0.166667f) / VARCHZ[I];
 	}
 
 	// COLEBROOK-WHITE FORMULA
 	if( NFLCHZ == 3 && iact[I] )
 	{
-		float re = 4.0 * sqrtf(powf(qx[I],2) + powf(qy[I],2)) / 1.30E-6;
+		float re = 4.0f * sqrtf(powf(qx[I],2) + powf(qy[I],2)) / 1.30E-6f;
 
-		if( re < 500.0 )
-			re = 500.0;
+		if( re < 500.0f )
+			re = 500.0f;
 
-		volatile float ttmp = VARCHZ[I] / ((H[I] + et[I]) * 12.0);
-		float chztmp = -18.0 * log10(ttmp);
+		float ttmp = VARCHZ[I] / ((H[I] + et[I]) * 12.0f);
+		float chztmp = -18.0f * log10(ttmp);
 
 		float chzold = chztmp;
 
-		chztmp = -18.0 * log10(ttmp + 5.0 * chzold / (re*18.0));
+		chztmp = -18.0f * log10(ttmp + 5.0f * chzold / (re*18.0f));
 
-		while( fabsf( chztmp - chzold ) > 0.5 )
+		while( fabsf( chztmp - chzold ) > 0.5f )
 		{
 			chzold = chztmp;
-			chztmp = -18.0 * log10(ttmp + 5.0 * chzold / (re*18.0));
+			chztmp = -18.0f * log10(ttmp + 5.0f * chzold / (re*18.0f));
 		}
 
 		chz[I] = chztmp;

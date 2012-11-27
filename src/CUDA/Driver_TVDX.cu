@@ -1,7 +1,7 @@
 #include "Header_CU.h"
 
 
-void driverTVDX(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
+void driverTVDX(	const size_t ARRAY_MEM_4, const dim3 GRID, const dim3 BLOCK,
 					const float dt, const float DX, const bool* IWET_d, const bool* iact_d,
 					const float* H_d, float* etl_d, float* qxl_d, float* qyl_d,
 					float* etu_d, float* qxu_d, float* qyu_d )
@@ -34,26 +34,32 @@ void driverTVDX(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID
 
 	if (mem_check > 1.0) // There is enough memory available for each array in its entirety
 	{
+		// Allocate device memory
+		cudaMalloc( (void**) &detm1_d,  ARRAY_MEM_4 );
+		cudaMalloc( (void**) &dqxm1_d,  ARRAY_MEM_4 );
+		cudaMalloc( (void**) &dqym1_d,  ARRAY_MEM_4 );
+		cudaMalloc( (void**) &gplus_d,  ARRAY_MEM_4 );
+		cudaMalloc( (void**) &gminus_d, ARRAY_MEM_4 );
+
+		// Set elements to zero
+//		cudaMemset( detm1_d,  0.0, ARRAY_MEM_4 );
+//		cudaMemset( dqxm1_d,  0.0, ARRAY_MEM_4 );
+//		cudaMemset( dqym1_d,  0.0, ARRAY_MEM_4 );
+//		cudaMemset( gplus_d,  0.0, ARRAY_MEM_4 );
+//		cudaMemset( gminus_d, 0.0, ARRAY_MEM_4 );
+
 		//==============================================//
 		//												//
 		//				TVDX_delta_kernel				//
 		//												//
 		//==============================================//
 
-		// Allocate device memory
-		cudaMalloc( (void**) &detm1_d, ARRAY_MEM_4 );
-		cudaMalloc( (void**) &dqxm1_d, ARRAY_MEM_4 );
-		cudaMalloc( (void**) &dqym1_d, ARRAY_MEM_4 );
-
-		// Set elements to zero
-		cudaMemset( detm1_d, 0.0, ARRAY_MEM_4 );
-		cudaMemset( dqxm1_d, 0.0, ARRAY_MEM_4 );
-		cudaMemset( dqym1_d, 0.0, ARRAY_MEM_4 );
+		// Calculate shared memory size
+		shared_mem = BLOCK.x * (BLOCK.y + 1) * sizeof(int);
 
 		// Launch kernel
-		shared_mem = BLOCK.x * (BLOCK.y + 1) * sizeof(int);
-		TVDX_delta_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, etl_d, qxl_d, qyl_d,
-															detm1_d, dqxm1_d, dqym1_d, 0, 0, 0 );
+		TVDX_delta_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, etl_d, qxl_d, qyl_d, detm1_d, dqxm1_d, dqym1_d,
+															0, 0, 0 );
 		checkCUDAError( "TVDX Delta kernel" );
 
 
@@ -63,19 +69,12 @@ void driverTVDX(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID
 		//												//
 		//==============================================//
 
-		// Allocate device memory
-		cudaMalloc( (void**) &gplus_d,  ARRAY_MEM_4 );
-		cudaMalloc( (void**) &gminus_d, ARRAY_MEM_4 );
-
-		// Set elements to zero
-		cudaMemset( gplus_d, 0.0,  ARRAY_MEM_4 );
-		cudaMemset( gminus_d, 0.0, ARRAY_MEM_4 );
+		// Calculate shared memory size
+		shared_mem = BLOCK.x * (BLOCK.y + 2) * sizeof(int);
 
 		// Launch kernel
-		shared_mem = BLOCK.x * (BLOCK.y + 2) * sizeof(int);
-		TVDX_gradient_kernel<<< GRID, BLOCK, shared_mem >>>( 	DTDX, iact_d, H_d, etl_d, qxl_d,
-																detm1_d, dqxm1_d, dqym1_d, gplus_d, gminus_d,
-																0, 0, 0 );
+		TVDX_gradient_kernel<<< GRID, BLOCK, shared_mem >>>( 	DTDX, iact_d, H_d, etl_d, qxl_d, detm1_d, dqxm1_d,
+																dqym1_d, gplus_d, gminus_d, 0, 0, 0 );
 		checkCUDAError( "TVDX Grad kernel" );
 
 
@@ -85,13 +84,15 @@ void driverTVDX(	cudaStream_t* stream, const size_t ARRAY_MEM_4, const dim3 GRID
 		//												//
 		//==============================================//
 
-		// Reuse device memory
-		cudaMemset( qyl_d, 0.0, ARRAY_MEM_4 );
-		cudaMemset( etl_d, 0.0, ARRAY_MEM_4 );
-		cudaMemset( qxl_d, 0.0, ARRAY_MEM_4 );
+//		// Reuse device memory
+//		cudaMemset( etl_d, 0.0, ARRAY_MEM_4 );
+//		cudaMemset( qxl_d, 0.0, ARRAY_MEM_4 );
+//		cudaMemset( qyl_d, 0.0, ARRAY_MEM_4 );
+
+		// Calculate shared memory size
+		shared_mem = BLOCK.x * (BLOCK.y + 1) * sizeof(int);
 
 		// Launch kernel
-		shared_mem = BLOCK.x * (BLOCK.y + 1) * sizeof(int);
 		TVDX_diffusion_kernel<<< GRID, BLOCK, shared_mem >>>(	iact_d, detm1_d, dqxm1_d, dqym1_d, gplus_d, gminus_d,
 																etl_d, qxl_d, qyl_d, 0, 0, 0 );
 		checkCUDAError( "TVDX Diff kernel" );

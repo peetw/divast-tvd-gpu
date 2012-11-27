@@ -8,10 +8,7 @@ __global__ void kernelGUGV(	const bool* iact, const float* H, const float* et, c
 	// Calculate gx and gy (ignore first and last rows)
 	if( (blockIdx.y == 0 && threadIdx.y == 0) ||
 		(blockIdx.y == gridDim.y-1 && threadIdx.y == blockDim.y-1) )
-	{
-//		gx[indx] = 0.0;
-//		gy[indx] = 0.0;
-	}
+	{	}
 	else if( iact[indx] )
 	{
 		float qytmp = qy[indx];
@@ -19,9 +16,8 @@ __global__ void kernelGUGV(	const bool* iact, const float* H, const float* et, c
 		gx[indx] = qx[indx] * v;
 		gy[indx] = qytmp * v;
 	}
-//	else
-//	{
-//		gx[indx] = 0.0;
-//		gy[indx] = 0.0;
-//	}
+	else
+	{
+		gx[indx] = 0.0; /////
+	}
 }

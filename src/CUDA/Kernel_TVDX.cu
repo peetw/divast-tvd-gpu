@@ -34,7 +34,7 @@ __global__ void TVDX_delta_kernel(	const bool* iact, const float* etl, const flo
 		(blockIdx.x == 0 && threadIdx.x == 0 && k == 0) ||
 		(blockIdx.x == gridDim.x-1 && threadIdx.x == blockDim.x-1 && k == N) )
 	{	}
-	else if( act_s[I_s+1] && act_s[I_s] )
+	else if( act_s[I_s+1] && act_s[I_s] )	// (iact[indx] && iact[indx-1])
 	{
 		detm1[I] = etl[indx] - etl[indxM1];
 		dqxm1[I] = qxl[indx] - qxl[indxM1];
@@ -83,15 +83,15 @@ __global__ void TVDX_gradient_kernel(	const float DTDX, const bool* iact, const 
 	if( (k == 0 && blockIdx.x == 0 && threadIdx.x == 0) ||
 		(k == N && blockIdx.x == gridDim.x-1 && threadIdx.x == blockDim.x-1) )
 	{	}
-	else if( act_s[I_s+1] )
+	else if( act_s[I_s+1] )	// (iact[indx])
 	{
-		float rplus = 1.0;
-		float rminus = 1.0;
+		float rplus = 1.0f;
+		float rminus = 1.0f;
 
 		if( (blockIdx.y == 0 && threadIdx.y == 0) ||
 			(blockIdx.y == gridDim.y-1 && threadIdx.y == blockDim.y-1) ) // First and last rows
 		{	}
-		else if( act_s[I_s] && act_s[I_s+2] )
+		else if( act_s[I_s] && act_s[I_s+2] )	// (iact[indx-1] && iact[indx+1])
 		{
 			float ttmp = detm1[I]*detm1[IP1] + dqxm1[I]*dqxm1[IP1] + dqym1[I]*dqym1[IP1];
 
@@ -99,26 +99,26 @@ __global__ void TVDX_gradient_kernel(	const float DTDX, const bool* iact, const 
 			{	}
 			else
 			{
-				rminus = ttmp / ( 1.0E-15 + detm1[I]*detm1[I] +	dqxm1[I]*dqxm1[I] +	dqym1[I]*dqym1[I]);
+				rminus = ttmp / ( 1.0E-15f + detm1[I]*detm1[I] + dqxm1[I]*dqxm1[I] + dqym1[I]*dqym1[I]);
 			}
 
 			if( blockIdx.y == gridDim.y-1 && threadIdx.y == blockDim.y-2  ) // Second to last row
 			{	}
 			else
 			{
-				rplus = ttmp / ( 1.0E-15 + detm1[IP1]*detm1[IP1] + dqxm1[IP1]*dqxm1[IP1] + dqym1[IP1]*dqym1[IP1]);
+				rplus = ttmp / ( 1.0E-15f + detm1[IP1]*detm1[IP1] + dqxm1[IP1]*dqxm1[IP1] + dqym1[IP1]*dqym1[IP1]);
 			}
 		}
 
 		float dptmp = H[indx] + etl[indx];
-		float courant = DTDX * ( fabsf(qxl[indx]/dptmp) + sqrtf(9.81*dptmp) );
-		float ttmp = 0.125;
+		float courant = DTDX * ( fabsf(qxl[indx]/dptmp) + sqrtf(9.81f*dptmp) );
+		float ttmp = 0.125f;
 
-		if( courant < 0.5 )
-			ttmp = 0.5 * courant * (1.0 - courant);
+		if( courant < 0.5f )
+			ttmp = 0.5f * courant * (1.0f - courant);
 
-		gplus[indx] = ttmp * (1.0 - max( 0.0, min(2.0 * rplus, 1.0) ));
-		gminus[indx] = ttmp * (1.0 - max( 0.0, min(2.0 * rminus, 1.0) ));
+		gplus[indx] = ttmp * (1.0f - max( 0.0f, min(2.0f * rplus, 1.0f) ));
+		gminus[indx] = ttmp * (1.0f - max( 0.0f, min(2.0f * rminus, 1.0f) ));
 	}
 }
 
@@ -160,13 +160,19 @@ __global__ void TVDX_diffusion_kernel(	const bool* iact, const float* detm1, con
     	(blockIdx.x == 0 && threadIdx.x == 0 && k == 0) ||
     	(blockIdx.x == gridDim.x-1 && threadIdx.x == blockDim.x-1 && k == N) )
 	{	}
-    else if( act_s[I_s+1] && act_s[I_s] )
+    else if( act_s[I_s+1] && act_s[I_s] )	// (iact[indx] && iact[indx-1])
 	{
 		float ttmp = gplus[indx-1] + gminus[indx];
 		etl[I] = ttmp * detm1[indx];
 		qxl[I] = ttmp * dqxm1[indx];
 		qyl[I] = ttmp * dqym1[indx];
 	}
+    else /////
+    {
+    	etl[I] = 0.0f;
+    	qxl[I] = 0.0f;
+    	qyl[I] = 0.0f;
+    }
 }
 
 

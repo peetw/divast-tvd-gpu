@@ -19,34 +19,39 @@ __global__ void kernelWetting( const float PRESET, const bool* IWET, const bool*
 		unsigned int indx;
 
 		// Search for the neighbouring wet cell with highest water level
-		if( iact[I+1] && (etu[I+1] > ttmp) )
+		float etutmp = etu[I+1];
+		if( iact[I+1] && (etutmp > ttmp) )
 		{
-			ttmp = etu[I+1];
+			ttmp = etutmp;
 			indx = I+1;
 		}
 
-		if( iact[I-1] && (etu[I-1] > ttmp) )
+		etutmp = etu[I-1];
+		if( iact[I-1] && (etutmp > ttmp) )
 		{
-			ttmp = etu[I-1];
+			ttmp = etutmp;
 			indx = I-1;
 		}
 
-		if( iact[I+offset] && (etu[I+offset] > ttmp) )
+		etutmp = etu[I+offset];
+		if( iact[I+offset] && (etutmp > ttmp) )
 		{
-			ttmp = etu[I+offset];
+			ttmp = etutmp;
 			indx = I+offset;
 		}
 
-		if( iact[I-offset] && (etu[I-offset] > ttmp) )
+		etutmp = etu[I-offset];
+		if( iact[I-offset] && (etutmp > ttmp) )
 		{
-			ttmp = etu[I-offset];
+			ttmp = etutmp;
 			indx = I-offset;
 		}
 
 		// Increase water level in current cell and decrease in neighbour
-		if( (ttmp - etu[I]) > (PRESET * 2.0) )
+		etutmp = etu[I];
+		if( (ttmp - etutmp) > (PRESET * 2.0f) )
 		{
-			etu[I] = etu[I] + PRESET;
+			etu[I] = etutmp + PRESET;
 			etu[indx] = etu[indx] - PRESET;
 		}
 	}

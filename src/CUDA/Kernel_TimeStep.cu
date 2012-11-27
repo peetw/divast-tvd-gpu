@@ -9,10 +9,10 @@ __global__ void kernelTimeStep(	const bool* iact, const float* H, const float* e
 	if( iact[I] )
 	{
 		float ttmp = H[I] + etu[I];
-		uvmax[I] = sqrt(9.81*ttmp) + sqrt( powf(qxu[I],2) + powf(qyu[I],2) ) / ttmp;
+		uvmax[I] = sqrt(9.81f*ttmp) + sqrt( powf(qxu[I],2) + powf(qyu[I],2) ) / ttmp;
 	}
 	else
 	{
-		uvmax[I] = 0.0;
+		uvmax[I] = 0.0f;
 	}
 }

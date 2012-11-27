@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <iostream>
 #include <fstream>
+#include <time.h>
+#include <omp.h>
 #include <cuda.h>
 
 // Debugging pre-processor command
@@ -47,31 +49,31 @@ extern "C"
 
 //	======================================== Pre-hydrodynamic calcs =========================================	//
 
-void driverActiveCells( cudaStream_t*, const dim3, const dim3, const float, const bool*, const float*, const float*,
+void driverActiveCells( const dim3, const dim3, const float, const bool*, const float*, const float*,
 						bool* );
 
 __global__ void kernelActiveCells( const float, const bool*, const float*, const float*, bool* );
 
 
-//void driverTimeStep(	cudaStream_t*, const size_t, const dim3, const dim3, const float, const float, const float,
+//void driverTimeStep(	const size_t, const dim3, const dim3, const float, const float, const float,
 //						const float, const bool*, const float*, const float*, const float*, const float*,
 //						float*, float* );
 
-void driverTimeStepWetting(	cudaStream_t*, const size_t, const dim3, const dim3, const bool, const float,
+void driverTimeStepWetting(	const size_t, const dim3, const dim3, const bool, const float,
 							const float, const float, const float, const float, const bool*, const bool*,
 							const float*, const float*, const float*, float*, float*, float* );
 
 __global__ void kernelTimeStep(	const bool*, const float*, const float*, const float*, const float*, float* );
 
 
-//void driverWetting(	cudaStream_t*, const dim3, const dim3, const float, const bool*, const bool*, float* );
+//void driverWetting(	const dim3, const dim3, const float, const bool*, const bool*, float* );
 
 __global__ void kernelWetting( const float, const bool*, const bool*, float* );
 
 
 //	========================================= Boundary conditions ===========================================	//
 
-void driverHydbnd(	cudaStream_t*, const int, const int, const int, const int, const int, const int,
+void driverHydbnd(	const int, const int, const int, const int, const int, const int,
 					const int, const int, const int, const int, const int,
 					const int, const int, const int, const int, const int,
 					const int, const int, const int, const int, const float,
@@ -98,7 +100,7 @@ __global__ void kernelHydbndVertical(	const int, const int, const int, const int
 										const float*, const float*, const float*, const float*, float* );
 
 
-void driverReset(	cudaStream_t*, const dim3, const dim3, const bool*, const float*, const float*, const float*,
+void driverReset(	const dim3, const dim3, const bool*, const float*, const float*, const float*,
 					float*, float*, float* );
 
 __global__ void kernelReset( const bool*, const float*, const float*, const float*, float*, float*, float* );
@@ -106,7 +108,7 @@ __global__ void kernelReset( const bool*, const float*, const float*, const floa
 
 //	============================================= HYDMOD X ==================================================	//
 
-void driverHYDMODX(	cudaStream_t*, const size_t, const size_t, const dim3, const dim3, const int, const float,
+void driverHYDMODX(	const size_t, const size_t, const dim3, const dim3, const int, const float,
 					const float, const float, const float, const float dt, const float, const float, const float,
 					const bool*, const bool*, const float*, const float*, const float*, const float*,
 					bool*, float*, float*, float*, float*, float* );
@@ -139,7 +141,7 @@ __global__ void kernelFUFV(	const bool*, const float*, const float*, const float
 
 //	============================================= HYDMOD Y ==================================================	//
 
-void driverHYDMODY(	cudaStream_t*, const size_t, const size_t, const dim3, const dim3,	const int, const float,
+void driverHYDMODY(	const size_t, const size_t, const dim3, const dim3,	const int, const float,
 					const float, const float, const float, const float, const float, const float, const float,
 					const bool*, const bool*, const float*, const float*, const float*, const float*,
 					bool*, float*, float*, float*, float*, float* );
@@ -177,7 +179,7 @@ __global__ void kernelChezy(	const int, const bool*, const float*, const float*,
 
 //	============================================== TVD X ====================================================	//
 
-void driverTVDX(	cudaStream_t*, const size_t, const dim3, const dim3, const float, const float, const bool*,
+void driverTVDX(	const size_t, const dim3, const dim3, const float, const float, const bool*,
 					const bool*, const float*, float*, float*, float*, float*, float*, float* );
 
 __global__ void TVDX_delta_kernel(	const bool*, const float*, const float*, const float*, float*, float*, float*,
@@ -197,7 +199,7 @@ __global__ void TVDX_post_kernel(	const bool*, const bool*, const float*, const 
 
 //	============================================== TVD Y ====================================================	//
 
-void driverTVDY(	cudaStream_t*, const size_t, const dim3, const dim3, const float, const float, const bool*,
+void driverTVDY(	const size_t, const dim3, const dim3, const float, const float, const bool*,
 					const bool*, const float*, float*, float*, float*, float*, float*, float* );
 
 __global__ void TVDY_delta_kernel(	const bool*, const float*, const float*, const float*, float*, float*, float*,
@@ -217,15 +219,14 @@ __global__ void TVDY_post_kernel(	const bool*, const bool*, const float*, const 
 
 //	=========================================== Output data =================================================	//
 
-void calcMaxWaterLvl( cudaStream_t*, const size_t, const float*, float*, float* );
+void calcMaxWaterLvl( const size_t, const float*, float* );
 
-void outputMonPoints(	cudaStream_t*, ostream&, const size_t, const int, const int, const int, const float,
-						const float, const float, const int*, const int*, const float*, const float*, const float*,
-						const float*, float*, float*, bool&, float& );
+void outputMonPoints(	ostream&, const size_t, const int, const int, const int, const float, const float,
+						const float, const int*, const int*, const float*, const float*, const float*, const float*,
+						float& );
 
-void outputDomain(	cudaStream_t*, ostream&, const size_t, const int, const int, const float, const float,
-					const float, const bool, const bool*, const float*, const float*, const float*, const float*,
-					float*, float*, float& );
+void outputDomain(	ostream&, const int, const int, const float, const float, const float, const bool*,
+					const float*, const float*, const float*, const float*, float& );
 
 void outputMaxWaterLvl(	ostream&, const int, const int, const float, const float*, const float* );
 
@@ -241,7 +242,9 @@ void printDimensions( const dim3, const dim3 );
 
 
 // C Declarations
-void printElapsedTime( const char*, const struct timespec*, const  struct timespec* );
+double calcElapsedTime( const struct timespec*, const struct timespec* );
+
+void outputTiming( ostream&, const char*, const double );
 
 void readFilenames( const size_t, char*, char*, char*, char*, char*, char*, char*, char* );
 

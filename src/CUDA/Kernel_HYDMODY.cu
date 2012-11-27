@@ -23,8 +23,9 @@ __global__ void HYDMODY_Predictor_Drying(	const float PRESET, const bool* IALL, 
 		}
 		else
 		{
-			qxl[J] = 0.0;
-			qyl[J] = 0.0;
+			iact[J] = false; /////
+			qxl[J] = 0.0f;
+			qyl[J] = 0.0f;
 		}
 	}
 }
@@ -57,7 +58,7 @@ __global__ void HYDMODY_Predictor_Interface(	const bool* IWET, const bool* iact,
 	{	}
 	else if( IWET[J] && iact[indx] && (!iact[indx-offset] || !iact[indx+offset]) )
 	{
-		qyl[J] = 0.0;	// !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE ZERO
+		qyl[J] = 0.0f;	// !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE ZERO
 	}
 }
 
@@ -78,7 +79,7 @@ __global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const f
 									const unsigned int k, const unsigned int N )
 {
 	// Element index
-	volatile int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+	int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
 						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 	int indx = J;
 	int offset = gridDim.y*blockDim.y;
@@ -94,23 +95,23 @@ __global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const f
 	{	}
 	else if( IWET[J] )
 	{
-		volatile float qyltmp = qyl[J];
-		volatile float etltmp = etl[J];
+		float qyltmp = qyl[J];
+		float etltmp = etl[J];
 
 		if( iact[indx] )	// Active cells
 		{
-			volatile float qxltmp = qxl[J];
+			float qxltmp = qxl[J];
 
 			if( iact[indx-offset] && iact[indx+offset] )
 			{
-				volatile float ttmp = etl[J+offset];
+				float ttmp = etl[J+offset];
 
-				volatile float dptmp = H[J] + etltmp;
-				volatile float dptmpP1 = H[J+offset] + ttmp;
+				float dptmp = H[J] + etltmp;
+				float dptmpP1 = H[J+offset] + ttmp;
 
 				ttmp = ttmp - etltmp;
 
-				volatile float qymtmp = qyltmp - DTDXBETA*(gy[J+offset] - gy[J]) - DTCORI*qxltmp;
+				float qymtmp = qyltmp - DTDXBETA*(gy[J+offset] - gy[J]) - DTCORI*qxltmp;
 
 				if( (dptmp < PRESES || dptmpP1 < PRESES) && (fabsf(ttmp) > DET) )
 				{
@@ -123,18 +124,18 @@ __global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const f
 
 				ttmp = DTG * sqrtf(powf(qxltmp,2) + powf(qyltmp,2)) / powf((dptmp*chz[J]),2);
 
-				if( ttmp < 0.3 )
+				if( ttmp < 0.3f )
 				{
 					qym[J] = qymtmp - ttmp*qyltmp;		// EXPLICIT SCHEME FOR BED FRICTION TERM
 				}
 				else
 				{
-					qym[J] = qymtmp / (1.0+ttmp);		// IMPLICIT SCHEME FOR BED FRICTION TERM
+					qym[J] = qymtmp / (1.0f+ttmp);		// IMPLICIT SCHEME FOR BED FRICTION TERM
 				}
 			}
 			else
 			{
-				qym[J] = 0.0;
+				qym[J] = 0.0f;
 			}
 
 			qxm[J] = qxltmp - DTDXBETA*(gx[J+offset] - gx[J]);
@@ -194,8 +195,8 @@ __global__ void HYDMODY_Corrector_Drying( 	const float DPMIN, const bool* IWET, 
 		if( iact[J] && (dptmp < DPMIN) )
 		{
 			iact[J] = false;
-			qxm[J] = 0.0;
-			qym[J] = 0.0;
+			qxm[J] = 0.0f;
+			qym[J] = 0.0f;
 		}
 	}
 }
@@ -227,7 +228,7 @@ __global__ void HYDMODY_Corrector_Interface(	const bool* IWET, const bool* iact,
 	{	}
 	else if( IWET[J] && iact[indx] && (!iact[indx-offset] || !iact[indx+offset]) )
 	{
-		qym[J] = 0.0;	// !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE ZERO
+		qym[J] = 0.0f;	// !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE ZERO
 	}
 }
 
@@ -250,7 +251,7 @@ __global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const f
 									const unsigned int k, const unsigned int N )
 {
 	// Element index
-	volatile int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+	int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
 						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 	int indx = J;
 	int offset = gridDim.y*blockDim.y;
@@ -270,20 +271,20 @@ __global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const f
 	{	}
 	else if( IWET[J] )
 	{
-		volatile float qymtmp = qym[indx];
+		float qymtmp = qym[indx];
 
 		if( iact[indx] )	// Active cells
 		{
-			volatile float etmtmp = etm[indx];
-			volatile float qxmtmp = qxm[J];
-			volatile float qyutmp;
+			float etmtmp = etm[indx];
+			float qxmtmp = qxm[J];
+			float qyutmp;
 
 			if( iact[indx-offset] && iact[indx+offset] )
 			{
-				volatile float ttmp = etm[JM1];
+				float ttmp = etm[JM1];
 
-				volatile float dptmp = H[indx] + etmtmp;
-				volatile float dptmpM1 = H[JM1] + ttmp;
+				float dptmp = H[indx] + etmtmp;
+				float dptmpM1 = H[JM1] + ttmp;
 
 				ttmp = etmtmp - ttmp;
 
@@ -300,29 +301,29 @@ __global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const f
 
 				ttmp = DTG * sqrtf(powf(qxmtmp,2) + powf(qymtmp,2)) / powf((dptmp*chz[J]),2);
 
-				if( ttmp < 0.3 )
+				if( ttmp < 0.3f )
 				{
 					qyutmp = qyutmp - ttmp*qymtmp;		// EXPLICIT SCHEME FOR BED FRICTION TERM
 				}
 				else
 				{
-					qyutmp = qyutmp / (1.0+ttmp);		// IMPLICIT SCHEME FOR BED FRICTION TERM
+					qyutmp = qyutmp / (1.0f+ttmp);		// IMPLICIT SCHEME FOR BED FRICTION TERM
 				}
 			}
 			else
 			{
-				qyutmp = 0.0;
+				qyutmp = 0.0f;
 			}
 
-			qyu[J] = 0.5 * ( qymtmp + qyutmp );
-			qxu[J] = 0.5 * ( qxmtmp + qxl[J] - DTDXBETA * (gx[indx] - gx[JM1]) );
-			etu[J] = 0.5 * ( etmtmp + etl[J] - DTDX * (qymtmp - qym[JM1]) + HDT * qm[J] );
+			qyu[J] = 0.5f * ( qymtmp + qyutmp );
+			qxu[J] = 0.5f * ( qxmtmp + qxl[J] - DTDXBETA * (gx[indx] - gx[JM1]) );
+			etu[J] = 0.5f * ( etmtmp + etl[J] - DTDX * (qymtmp - qym[JM1]) + HDT * qm[J] );
 		}
 		else	// Inactive cells
 		{
-			etu[J] = 0.5 * ( etm[indx] + etl[J] - DTDX * (qymtmp - qym[JM1]) + HDT * qm[J] );
-			qyu[J] = 0.5 * ( qymtmp + qyl[J] );
-			qxu[J] = 0.5 * ( qxm[J] + qxl[J] );
+			etu[J] = 0.5f * ( etm[indx] + etl[J] - DTDX * (qymtmp - qym[JM1]) + HDT * qm[J] );
+			qyu[J] = 0.5f * ( qymtmp + qyl[J] );
+			qxu[J] = 0.5f * ( qxm[J] + qxl[J] );
 		}
 	}
 }

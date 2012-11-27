@@ -1,27 +1,21 @@
 #include "Header_CU.h"
 
-void outputMonPoints(	cudaStream_t* stream, ostream &fileMonPoints, const size_t ARRAY_MEM_4, const int JMAX,
+void outputMonPoints(	ostream &fileMonPoints, const size_t ARRAY_MEM_1, const int JMAX,
 						const int NMONIT, const int numStep, const float DX, const float TMONIT, const float time,
 						const int* IMONIT, const int* JMONIT, const float* H, const float* etu,
-						const float* qxu_d, const float* qyu_d, float* qxu, float* qyu,
-						bool &monPoint, float &timeMon)
+						const float* qxu, const float* qyu, float &timeMon)
 {
 	// Update output time
-	monPoint = true;
 	timeMon += TMONIT;
-	printf("\nTime step: %9u\t;\tTime (s): %f", numStep, time);
+	//printf("\nTime step: %9u\t;\tTime (s): %f", numStep, time);
 
 	// Calculate total volume of water in domain
 	float ttmp = 0.0;
 
-	for( unsigned int i = 0; i < ARRAY_MEM_4/4; i++ )
-		ttmp += H[i] + etu[i]; // no need to copy etu back to host as already done previously in calcMaxWaterLvl
+	for( unsigned int i = 0; i < ARRAY_MEM_1; i++ )
+		ttmp += H[i] + etu[i];
 
 	ttmp = ttmp * DX*DX;
-
-	// Copy velocity data back to host
-	cudaMemcpy( qxu, qxu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
-	cudaMemcpy( qyu, qyu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
 
 	// Write monitoring point data to file
 	fileMonPoints.precision(7);

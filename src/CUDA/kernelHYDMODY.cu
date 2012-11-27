@@ -5,28 +5,24 @@
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODY_Predictor_Drying(	const float PRESET, const bool* IALL, const float* H,
-											const float* etl, bool* iact, float* qxl, float* qyl )
+__global__ void HYDMODY_Predictor_Drying(	const float PRESET, const bool* IALL, const float* H, const float* etu,
+											bool* iact, float* etl, float* qxl, float* qyl )
 {
 	// Element index
-	int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
-	// Determine if cell is active
+	// Determine if cell is active and reset variables
 	if( IALL[J] )
 	{
-		float dptmp = H[J] + etl[J];
+		float ettmp = etu[J];
+		bool wet = (H[J] + ettmp > PRESET);
 
-		if( dptmp > PRESET )
-		{
-			iact[J] = true;
-		}
-		else
-		{
-			iact[J] = false; /////
-			qxl[J] = 0.0f;
-			qyl[J] = 0.0f;
-		}
+		iact[J] = wet;
+
+		etl[J] = ettmp;
+		qxl[J] = (wet) ? qxu[J] : 0.0f;
+		qyl[J] = (wet) ? qyu[J] : 0.0f;
 	}
 }
 
@@ -40,7 +36,7 @@ __global__ void HYDMODY_Predictor_Drying(	const float PRESET, const bool* IALL, 
 // ============================================================================================================ //
 // ============================================================================================================ //
 
-__global__ void HYDMODY_Predictor_Interface(	const bool* IWET, const bool* iact, float* qyl )
+__global__ void HYDMODY_Predictor_Interface( const bool* IWET, const bool* iact, float* qyl )
 {
 	// Element index
 	unsigned int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
@@ -138,24 +134,11 @@ __global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const f
 		else	// Inactive cells
 		{
 			etm[J] = etltmp - DTDX*(qyl[J+offset] - qyltmp) + HDT*qm[J];
-			qym[J] = qyltmp;
 			qxm[J] = qxl[J];
+			qym[J] = qyltmp;
 		}
 	}
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 // ============================================================================================================ //
@@ -170,23 +153,20 @@ __global__ void HYDMODY_Corrector_Drying( 	const float DPMIN, const bool* IWET, 
 											bool* iact, float* etm, float* qxm, float* qym )
 {
 	// Element index
-	int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
-
-	// Boundary conditions
-	if( !IWET[J] && IALL[J] )
-	{
-		etm[J] = etl[J];
-		qxm[J] = qxl[J];
-		qym[J] = qyl[J];
-	}
+	unsigned int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	// Determine if cell is active
 	if( IALL[J] )
 	{
-		float dptmp = H[J] + etm[J];
+		if( !IWET[J] )
+		{
+			etm[J] = etl[J];
+			qxm[J] = qxl[J];
+			qym[J] = qyl[J];
+		}
 
-		if( iact[J] && (dptmp < DPMIN) )
+		if( iact[J] && (H[J] + etm[J] < DPMIN) )
 		{
 			iact[J] = false;
 			qxm[J] = 0.0f;

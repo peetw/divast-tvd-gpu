@@ -5,28 +5,24 @@
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODX_Predictor_Drying(	const float PRESET, const bool* IALL, const float* H, const float* etl,
-											bool* iact, float* qxl, float* qyl )
+__global__ void HYDMODX_Predictor_Drying(	const float PRESET, const bool* IALL, const float* H, const float* etu,
+											bool* iact, float* etl, float* qxl, float* qyl )
 {
 	// Element index
-	int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
-	// Determine if cell is active
+	// Determine if cell is active and reset variables
 	if( IALL[I] )
 	{
-		float dptmp = H[I] + etl[I];
+		float ettmp = etu[I];
+		bool wet = (H[I] + ettmp > PRESET);
 
-		if( dptmp > PRESET )
-		{
-			iact[I] = true;
-		}
-		else
-		{
-			iact[I] = false; /////
-			qxl[I] = 0.0f;
-			qyl[I] = 0.0f;
-		}
+		iact[I] = wet;
+
+		etl[I] = ettmp;
+		qxl[I] = (wet) ? qxu[I] : 0.0f;
+		qyl[I] = (wet) ? qyu[I] : 0.0f;
 	}
 }
 
@@ -43,8 +39,8 @@ __global__ void HYDMODX_Predictor_Drying(	const float PRESET, const bool* IALL, 
 __global__ void HYDMODX_Predictor_Interface( const bool* IWET, const bool* iact, float* qxl )
 {
 	// Element index
-	int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	// Ignore the first and last rows
 	if( (threadIdx.y == 0 && blockIdx.y == 0) || (threadIdx.y == blockDim.y-1 && blockIdx.y == gridDim.y-1) )
@@ -71,8 +67,8 @@ __global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const f
 									float* etm, float* qxm, float* qym )
 {
 	// Element index
-	int I = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-				threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	// Ignore first and last rows and first and last columns
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||
@@ -152,23 +148,20 @@ __global__ void HYDMODX_Corrector_Drying( 	const float DPMIN, const bool* IWET, 
 											bool* iact, float* etm, float* qxm, float* qym )
 {
 	// Element index
-	int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
-
-	// Boundary conditions
-	if( !IWET[I] && IALL[I] )
-	{
-		etm[I] = etl[I];
-		qxm[I] = qxl[I];
-		qym[I] = qyl[I];
-	}
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	// Determine if cell is active
 	if( IALL[I] )
 	{
-		float dptmp = H[I] + etm[I];
+		if( !IWET[I] )
+		{
+			etm[I] = etl[I];
+			qxm[I] = qxl[I];
+			qym[I] = qyl[I];
+		}
 
-		if( iact[I] && (dptmp < DPMIN) )
+		if( iact[I] && (H[I] + etm[I] < DPMIN) )
 		{
 			iact[I] = false;
 			qxm[I] = 0.0f;
@@ -189,8 +182,8 @@ __global__ void HYDMODX_Corrector_Drying( 	const float DPMIN, const bool* IWET, 
 __global__ void HYDMODX_Corrector_Interface( const bool* IWET, const bool* iact, float* qxm )
 {
 	// Element index
-	int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-			threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	// Ignore the first and last rows
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||
@@ -220,8 +213,8 @@ __global__ void HYDMODX_Corrector(	const float PRESES, const float DTDX, const f
 									float* etu, float* qxu, float* qyu )
 {
 	// Element index
-	int I = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	// Ignore first and last rows and first and last columns
 	if( (threadIdx.y == 0 && blockIdx.y == 0) ||

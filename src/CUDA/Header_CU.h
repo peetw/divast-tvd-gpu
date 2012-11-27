@@ -21,6 +21,19 @@ using std::ostream;
 using std::scientific;
 
 
+// Calucalte next power of 2 number
+inline unsigned int nextPow2( unsigned int x )
+{
+    --x;
+    x |= x >> 1;
+    x |= x >> 2;
+    x |= x >> 4;
+    x |= x >> 8;
+    x |= x >> 16;
+    return ++x;
+}
+
+
 // Fortran Declarations
 extern "C"
 {

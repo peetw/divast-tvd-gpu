@@ -2,8 +2,8 @@ __global__ void kernelChezy( 	const int NFLCHZ, const bool* iact, const float* V
 								const float* et, const float* qx, const float* qy, float* chz )
 {
 	// Element index
-	unsigned int I =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y +
-						blockIdx.y*blockDim.y + threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y +
+					 blockIdx.y*blockDim.y + threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 
 	// MANNING FORMULA
@@ -21,16 +21,16 @@ __global__ void kernelChezy( 	const int NFLCHZ, const bool* iact, const float* V
 			re = 500.0f;
 
 		float ttmp = VARCHZ[I] / ((H[I] + et[I]) * 12.0f);
-		float chztmp = -18.0f * log10(ttmp);
+		float chztmp = -18.0f * log10f(ttmp);
 
 		float chzold = chztmp;
 
-		chztmp = -18.0f * log10(ttmp + 5.0f * chzold / (re*18.0f));
+		chztmp = -18.0f * log10f(ttmp + 5.0f * chzold / (re*18.0f));
 
 		while( fabsf( chztmp - chzold ) > 0.5f )
 		{
 			chzold = chztmp;
-			chztmp = -18.0f * log10(ttmp + 5.0f * chzold / (re*18.0f));
+			chztmp = -18.0f * log10f(ttmp + 5.0f * chzold / (re*18.0f));
 		}
 
 		chz[I] = chztmp;

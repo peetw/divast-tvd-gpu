@@ -2,8 +2,8 @@ __global__ void kernelFUFV(	const bool* iact, const float* H, const float* et, c
 							float* fx, float* fy )
 {
 	// Element index
-	unsigned int I =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y +
-						blockIdx.y*blockDim.y + threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y +
+					 blockIdx.y*blockDim.y + threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	// Calculate fx and fy (ignore first and last columns)
 	if( (blockIdx.x == 0 && threadIdx.x == 0) ||

@@ -7,33 +7,14 @@ void driverTVDY(	const dim3 GRID, const dim3 BLOCK, const float dt, const float 
 					float* ettmp_d, float* qxtmp_d, float* qytmp_d,
 					float* etu_d, float* qxu_d, float* qyu_d )
 {
-	// Get available memory
-	size_t free, total;
-	cuMemGetInfo(&free, &total);
-	if( free <= 0)
-	{
-		printf("\n\n***DEVICE ERROR: NO FREE MEMORY. TVDY TERMINATING***\n\n");
-		return;
-	}
+	// Calculate constants
+	const float DTDX = dt / DX;
 
-	// Check if there is enough free memory on the device (50MB has to be kept free)
-	float mem_check = (free - 50*1024*1024);
+	// Launch main kernel (delta, grad, diff)
+	kernelTVDY<<< GRID, BLOCK >>>(	DTDX, iact_d, H_d, etl_d, qxl_d, qyl_d, ettmp_d, qxtmp_d, qytmp_d );
+	checkCUDAError( "TVDY kernel" );
 
-	if (mem_check > 1.0) // There is enough memory available for each array in its entirety
-	{
-		// Calculate constants
-		const float DTDX = dt / DX;
-
-		// Launch main kernel (delta, grad, diff)
-		kernelTVDY<<< GRID, BLOCK >>>(	DTDX, iact_d, H_d, etl_d, qxl_d, qyl_d, ettmp_d, qxtmp_d, qytmp_d );
-		checkCUDAError( "TVDY kernel" );
-
-		// Launch post kernel
-		TVDY_post_kernel<<< GRID, BLOCK >>>( IWET_d, iact_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
-		checkCUDAError( "TVDY Post kernel" );
-	}
-	else
-	{
-		printf("\n\n***DEVICE ERROR: INSUFFICIENT FREE MEMORY. TVDY TERMINATING***\n\n");
-	}
+	// Launch post kernel
+	TVDY_post_kernel<<< GRID, BLOCK >>>( IWET_d, iact_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
+	checkCUDAError( "TVDY Post kernel" );
 }

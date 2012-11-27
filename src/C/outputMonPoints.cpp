@@ -7,7 +7,6 @@ void outputMonPoints(	ostream &fileMonPoints, const size_t ARRAY_MEM_1, const in
 {
 	// Update output time
 	timeMon += TMONIT;
-	//printf("\nTime step: %9u\t;\tTime (s): %f", numStep, time);
 
 	// Calculate total volume of water in domain
 	float volume = 0.0;
@@ -19,7 +18,7 @@ void outputMonPoints(	ostream &fileMonPoints, const size_t ARRAY_MEM_1, const in
 
 	// Write monitoring point data to file
 	fileMonPoints.precision(4);
-	fileMonPoints << scientific << std::uppercase << timeSim / 60.0 << "\t" << volume << "\t";
+	fileMonPoints << std::scientific << std::uppercase << timeSim << "\t" << volume << "\t";
 
 	for( unsigned int i = 0; i < NMONIT; i++)
 	{
@@ -28,7 +27,7 @@ void outputMonPoints(	ostream &fileMonPoints, const size_t ARRAY_MEM_1, const in
 
 		unsigned int indx = itmp*JMAX + jtmp;
 
-		fileMonPoints	<< scientific << std::uppercase
+		fileMonPoints	<< std::scientific << std::uppercase
 						<< "\t" << H[indx] << "\t" << etu[indx]
 						<< "\t" << qxu[indx] << "\t" << qyu[indx]
 						<< "\t" << tbx[indx] << "\t" << tby[indx] << "\t";

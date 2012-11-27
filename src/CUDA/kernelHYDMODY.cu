@@ -63,16 +63,16 @@ __global__ void HYDMODY_Predictor_Interface( const bool* IWET, const bool* iact,
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const float HDT, const float HDTDXG,
+__global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const float DTDXSQ, const float HDT, const float HDTDXG,
 									const float DTDXBETA, const float DTG, const float DTCORI, const float DET,
 									const bool* IWET, const bool* iact, const float* H,	const float* chz,
-									const float* gx, const float* gy, const float* qm,
+									const float* eddy, const float* gx, const float* gy, const float* qm,
 									const float* etl, const float* qxl, const float* qyl,
 									float* etm, float* qxm, float* qym )
 {
 	// Element index
-	unsigned int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	unsigned int offset = gridDim.y*blockDim.y;
 
@@ -94,6 +94,10 @@ __global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const f
 
 			if( iact[J-offset] && iact[J+offset] )
 			{
+				// Advective acceleration and coriolis force - Y direction
+				float qymtmp = qyltmp - DTDXBETA*(gy[J+offset] - gy[J]) - DTCORI*qxltmp;
+
+				// Pressure gradient (water slope) - Y direction
 				float ttmp = etl[J+offset];
 
 				float dptmp = H[J] + etltmp;
@@ -101,23 +105,30 @@ __global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const f
 
 				ttmp = ttmp - etltmp;
 
-				float qymtmp = qyltmp - DTDXBETA*(gy[J+offset] - gy[J]) - DTCORI*qxltmp;
-
 				qymtmp = ( (dptmp < PRESES || dptmpP1 < PRESES) && (fabsf(ttmp) > DET) )
 						? qymtmp - HDTDXG * (dptmp + dptmpP1) * copysignf(DET,ttmp)
 						: qymtmp - HDTDXG * (dptmp + dptmpP1) * ttmp;
 
+				// Bed friction - Y direction (if ttmp < 0.3 then explicit scheme, else implicit scheme)
 				ttmp = DTG * sqrtf(qxltmp*qxltmp + qyltmp*qyltmp) / (dptmp*dptmp*chz[J]*chz[J]);
 
-				// Bed friction term - if ttmp < 0.3 then explicit scheme, else implicit scheme
-				qym[J] = (ttmp < 0.3f) ? qymtmp - ttmp*qyltmp : qymtmp / (1.0f+ttmp);
+				qymtmp = (ttmp < 0.3f) ? qymtmp - ttmp*qyltmp : qymtmp / (1.0f+ttmp);
+
+				// Turbulence - Y direction
+				qym[J] = qymtmp + 2*DTDXSQ * eddy[J] * (qyl[J+offset]-qyltmp);
 			}
 			else
 			{
 				qym[J] = 0.0f;
 			}
 
-			qxm[J] = qxltmp - DTDXBETA*(gx[J+offset] - gx[J]);
+			// Advective acceleration - X direction
+			qxltmp = qxltmp - DTDXBETA*(gx[J+offset] - gx[J]);
+
+			// Turbulence - X direction
+			qxm[J] = qxltmp + DTDXSQ * eddy[J] * (qyl[J+offset]-qyltmp);
+
+			// Continuity equation - Y direction
 			etm[J] = etltmp - DTDX*(qyl[J+offset] - qyltmp) + HDT*qm[J];
 		}
 		else	// Inactive cells
@@ -201,17 +212,17 @@ __global__ void HYDMODY_Corrector_Interface( const bool* IWET, const bool* iact,
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const float HDT, const float HDTDXG,
+__global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const float DTDXSQ, const float HDT, const float HDTDXG,
 									const float DTDXBETA, const float DTG, const float DTCORI, const float DET,
 									const bool* IWET, const bool* iact, const float* H, const float* chz,
-									const float* gx, const float* gy, const float* qm,
+									const float* eddy, const float* gx, const float* gy, const float* qm,
 									const float* etl, const float* qxl, const float* qyl,
 									const float* etm, const float* qxm, const float* qym,
 									float* etu, float* qxu, float* qyu )
 {
 	// Element index
-	unsigned int J = 	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
-						threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
+	unsigned int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
+					 threadIdx.x*blockDim.y*gridDim.y + threadIdx.y;
 
 	unsigned int offset = gridDim.y*blockDim.y;
 
@@ -234,6 +245,10 @@ __global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const f
 
 			if( iact[J-offset] && iact[J+offset] )
 			{
+				// Advective acceleration and coriolis force - Y direction
+				qyutmp = qyl[J] - DTDXBETA*(gy[J]-gy[J-offset]) - DTCORI*qxmtmp;
+
+				// Pressure gradient (water slope) - Y direction
 				float ttmp = etm[J-offset];
 
 				float dptmp = H[J] + etmtmp;
@@ -241,25 +256,36 @@ __global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const f
 
 				ttmp = etmtmp - ttmp;
 
-				qyutmp = qyl[J] - DTDXBETA*(gy[J]-gy[J-offset]) - DTCORI*qxmtmp;
-
 				qyutmp = ( (dptmp < PRESES || dptmpM1 < PRESES) && (fabsf(ttmp) > DET) )
 						? qyutmp - HDTDXG * (dptmp + dptmpM1) * copysignf(DET,ttmp)
 						: qyutmp - HDTDXG * (dptmp + dptmpM1) * ttmp;
 
+				// Bed friction term - Y direction (if ttmp < 0.3 then explicit scheme, else implicit scheme)
 				ttmp = DTG * sqrtf(qxmtmp*qxmtmp + qymtmp*qymtmp) / (dptmp*dptmp*chz[J]*chz[J]);
 
-				// Bed friction term - if ttmp < 0.3 then explicit scheme, else implicit scheme
 				qyutmp = (ttmp < 0.3f) ? qyutmp - ttmp*qymtmp : qyutmp / (1.0f+ttmp);
+
+				// Turbulence - Y direction
+				qyutmp = qyutmp + 2*DTDXSQ * eddy[J] * (qymtmp-qym[J-offset]);
 			}
 			else
 			{
 				qyutmp = 0.0f;
 			}
 
+			// Advective acceleration - X direction
+			qxmtmp = qxl[J] - DTDXBETA * (gx[J] - gx[J-offset]);
+
+			// Turbulence - X direction
+			qxmtmp = qxmtmp + DTDXSQ * eddy[J] * (qymtmp-qym[J-offset]);
+
+			// Continuity equation - Y direction
+			etmtmp = etl[J] - DTDX*(qymtmp - qym[J-offset]) + HDT*qm[J];
+
+			// Final value = 1/2 * (predictor + corrector)
+			qxu[J] = 0.5f * ( qxm[J] + qxmtmp );
 			qyu[J] = 0.5f * ( qymtmp + qyutmp );
-			qxu[J] = 0.5f * ( qxmtmp + qxl[J] - DTDXBETA * (gx[J] - gx[J-offset]) );
-			etu[J] = 0.5f * ( etmtmp + etl[J] - DTDX * (qymtmp - qym[J-offset]) + HDT * qm[J] );
+			etu[J] = 0.5f * ( etm[J] + etmtmp );
 		}
 		else	// Inactive cells
 		{

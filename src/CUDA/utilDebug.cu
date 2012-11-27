@@ -31,7 +31,7 @@ void utilDebug(	const char* msg, const int IMAX, const int JMAX, const float DX,
 		sprintf( fileName, "debug/%u_%s.dat", numDebug, msg );
 
 		// Output data to file
-		ofstream file;
+		std::ofstream file;
 		file.open( fileName );
 
 		file << "# Debugging data for " << msg << "\tStep: " << numStep << "\tTime: " << timeSim << " (s)\n";
@@ -45,7 +45,7 @@ void utilDebug(	const char* msg, const int IMAX, const int JMAX, const float DX,
 			{
 				unsigned int indx = i + j*IMAX;
 
-				file	<< scientific << std::uppercase << i*DX << "\t" << j*DX << "\t"
+				file	<< std::scientific << std::uppercase << i*DX << "\t" << j*DX << "\t"
 						<< etl[indx] << "\t" << qxl[indx] << "\t" << qyl[indx] << "\t"
 						<< etu[indx] << "\t" << qxu[indx] << "\t" << qyu[indx] << "\t"
 						<< chz[indx] << "\t" << fx[indx] << "\t" << fy[indx] << "\n";

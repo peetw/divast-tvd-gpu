@@ -59,10 +59,10 @@ __global__ void HYDMODX_Predictor_Interface( const bool* IWET, const bool* iact,
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const float HDT, const float HDTDXG,
+__global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const float DTDXSQ, const float HDT, const float HDTDXG,
 									const float DTDXBETA, const float DTG, const float DTCORI, const float DET,
 									const bool* IWET, const bool* iact, const float* H,	const float* chz,
-									const float* fx, const float* fy, const float* qm,
+									const float* eddy, const float* fx, const float* fy, const float* qm,
 									const float* etl, const float* qxl, const float* qyl,
 									float* etm, float* qxm, float* qym )
 {
@@ -87,6 +87,10 @@ __global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const f
 
 			if( iact[I-1] && iact[I+1] )
 			{
+				// Advective acceleration and coriolis force - X direction
+				float qxmtmp = qxltmp - DTDXBETA*(fx[I+1] - fx[I]) + DTCORI*qyltmp;
+
+				// Pressure gradient (water slope) - X direction
 				float ttmp = etl[I+1];
 
 				float dptmp = H[I] + etltmp;
@@ -94,23 +98,30 @@ __global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const f
 
 				ttmp = ttmp - etltmp;
 
-				float qxmtmp = qxltmp - DTDXBETA*(fx[I+1] - fx[I]) + DTCORI*qyltmp;
-
 				qxmtmp = ( (dptmp < PRESES || dptmpP1 < PRESES) && (fabsf(ttmp) > DET) )
 							? qxmtmp - HDTDXG * (dptmp + dptmpP1) * copysignf(DET,ttmp)
 							: qxmtmp - HDTDXG * (dptmp + dptmpP1) * ttmp;
 
+				// Bed friction - X direction (if ttmp < 0.3 then explicit scheme, else implicit scheme)
 				ttmp = DTG * sqrtf(qxltmp*qxltmp + qyltmp*qyltmp) / (dptmp*dptmp*chz[I]*chz[I]);
 
-				// Bed friction term - if ttmp < 0.3 then explicit scheme, else implicit scheme
-				qxm[I] = (ttmp < 0.3f) ? qxmtmp - ttmp*qxltmp : qxmtmp / (1.0f+ttmp);
+				qxmtmp = (ttmp < 0.3f) ? qxmtmp - ttmp*qxltmp : qxmtmp / (1.0f+ttmp);
+
+				// Turbulence - X direction
+				qxm[I] = qxmtmp + 2*DTDXSQ * eddy[I] * (qxl[I+1]-qxltmp);
 			}
 			else
 			{
 				qxm[I] = 0.0f;
 			}
 
-			qym[I] = qyltmp - DTDXBETA*(fy[I+1] - fy[I]);
+			// Advective acceleration - Y direction
+			qyltmp = qyltmp - DTDXBETA*(fy[I+1] - fy[I]);
+
+			// Turbulence - Y direction
+			qym[I] = qyltmp + DTDXSQ * eddy[I] * (qxl[I+1]-qxltmp);
+
+			// Continuity equation - X direction
 			etm[I] = etltmp - DTDX*(qxl[I+1] - qxltmp) + HDT*qm[I];
 		}
 		else	// Inactive cells
@@ -193,10 +204,10 @@ __global__ void HYDMODX_Corrector_Interface( const bool* IWET, const bool* iact,
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODX_Corrector(	const float PRESES, const float DTDX, const float HDT, const float HDTDXG,
+__global__ void HYDMODX_Corrector(	const float PRESES, const float DTDX, const float DTDXSQ, const float HDT, const float HDTDXG,
 									const float DTDXBETA, const float DTG, const float DTCORI, const float DET,
 									const bool* IWET, const bool* iact, const float* H, const float* chz,
-									const float* fx, const float* fy, const float* qm,
+									const float* eddy, const float* fx, const float* fy, const float* qm,
 									const float* etl, const float* qxl, const float* qyl,
 									const float* etm, const float* qxm, const float* qym,
 									float* etu, float* qxu, float* qyu )
@@ -223,6 +234,10 @@ __global__ void HYDMODX_Corrector(	const float PRESES, const float DTDX, const f
 
 			if( iact[I-1] && iact[I+1] )
 			{
+				// Advective acceleration and coriolis force - X direction
+				qxutmp = qxl[I] - DTDXBETA*(fx[I]-fx[I-1]) + DTCORI*qymtmp;
+
+				// Pressure gradient (water slope) - X direction
 				float ttmp = etm[I-1];
 
 				float dptmp = H[I] + etmtmp;
@@ -230,25 +245,36 @@ __global__ void HYDMODX_Corrector(	const float PRESES, const float DTDX, const f
 
 				ttmp = etmtmp - ttmp;
 
-				qxutmp = qxl[I] - DTDXBETA*(fx[I]-fx[I-1]) + DTCORI*qymtmp;
-
 				qxutmp = ( (dptmp < PRESES || dptmpM1 < PRESES) && (fabsf(ttmp) > DET) )
 						? qxutmp - HDTDXG * (dptmp + dptmpM1) * copysignf(DET,ttmp)
 						: qxutmp - HDTDXG * (dptmp + dptmpM1) * ttmp;
 
+				// Bed friction term - X direction (if ttmp < 0.3 then explicit scheme, else implicit scheme)
 				ttmp = DTG * sqrtf(qxmtmp*qxmtmp + qymtmp*qymtmp) / (dptmp*dptmp*chz[I]*chz[I]);
 
-				// Bed friction term - if ttmp < 0.3 then explicit scheme, else implicit scheme
 				qxutmp = (ttmp < 0.3f) ? qxutmp - ttmp*qxmtmp : qxutmp / (1.0f+ttmp);
+
+				// Turbulence - X direction
+				qxutmp = qxutmp + 2*DTDXSQ * eddy[I] * (qxmtmp-qxm[I-1]);
 			}
 			else
 			{
 				qxutmp = 0.0f;
 			}
 
+			// Advective acceleration - Y direction
+			qymtmp = qyl[I] - DTDXBETA * (fy[I] - fy[I-1]);
+
+			// Turbulence - Y direction
+			qymtmp = qymtmp + DTDXSQ * eddy[I] * (qxmtmp-qxm[I-1]);
+
+            // Continuity equation - X direction
+			etmtmp = etl[I] - DTDX*(qxmtmp - qxm[I-1]) + HDT*qm[I];
+
+            // Final value = 1/2 * (predictor + corrector)
 			qxu[I] = 0.5f * ( qxmtmp + qxutmp );
-			qyu[I] = 0.5f * ( qymtmp + qyl[I] - DTDXBETA * (fy[I] - fy[I-1]) );
-			etu[I] = 0.5f * ( etmtmp + etl[I] - DTDX * (qxmtmp - qxm[I-1]) + HDT * qm[I] );
+			qyu[I] = 0.5f * ( qym[I] + qymtmp );
+			etu[I] = 0.5f * ( etm[I] + etmtmp );
 		}
 		else	// Inactive cells
 		{

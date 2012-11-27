@@ -1,10 +1,10 @@
 #include "Header_CPP.h"
 
-void outputMaxBedStress( ostream &fileDomain, const int IMAX, const int JMAX, const float DX, const float* taumax )
+void outputMaxBedStress( ostream &fileDomain, const int IMAX, const int JMAX, const float DX, const bool* IWET, const float* taumax )
 {
 	// Ouput max water elevation for whole domain over the course of the simulation
 	fileDomain.precision(4);
-	fileDomain	<< "MAX BED SHEAR STRESS\n"
+	fileDomain	<< " Max bed shear stress\n"
 				<< "IMAX:\t" << IMAX << "\tJMAX:\t" << JMAX << "\n"
 				<< "X\t\t\t\tY\t\t\t\tTAUMAX" << "\n";
 
@@ -14,7 +14,7 @@ void outputMaxBedStress( ostream &fileDomain, const int IMAX, const int JMAX, co
 		{
 			unsigned int indx = i + j*IMAX;
 
-			fileDomain	<< scientific << std::uppercase << i*DX << "\t" << j*DX << "\t" << taumax[indx] << "\n";
+			fileDomain	<< std::scientific << std::uppercase << i*DX << "\t" << j*DX << "\t" << taumax[indx] << "\t" << IWET[indx] << "\n";
 		}
 	}
 }

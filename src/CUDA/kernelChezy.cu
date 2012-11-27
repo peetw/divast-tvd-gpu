@@ -26,9 +26,6 @@ __global__ void kernelChezy( 	const int NFLCHZ, const float PRESET, const float*
 	{
 		float re = 4.0f * sqrtf(qx[I]*qx[I] + qy[I]*qy[I]) / 1.30E-6f;
 
-//		if( re < 500.0f )
-//			re = 500.0f;
-
 		re = (re < 500.0f) ? 500.0f : re;
 
 		float ttmp = VARCHZ[I] / (DP * 12.0f);

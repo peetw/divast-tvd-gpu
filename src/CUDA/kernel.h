@@ -38,6 +38,10 @@ __global__ void kernelHydbndVertical(	const int, const int, const int, const int
 __global__ void kernelChezy( const int, const float, const float*, const float*, const float*, const float*, const float*, float* );
 
 
+// Calculate eddy viscosity
+__global__ void kernelEddy( const int, const float, const bool*, const float*, const float*, const float*, float* );
+
+
 // HYDMOD_X
 __global__ void HYDMODX_Predictor_Drying(	const float, const bool*, const float*, const float*, const float*, const float*,
 											bool*, float*, float*, float* );
@@ -45,8 +49,8 @@ __global__ void HYDMODX_Predictor_Drying(	const float, const bool*, const float*
 __global__ void HYDMODX_Predictor_Interface( const bool*, const bool*, float* );
 
 __global__ void HYDMODX_Predictor(	const float, const float, const float, const float, const float, const float, const float, const float,
-									const bool*, const bool*, const float*,	const float*, const float*, const float*, const float*,
-									const float*, const float*, const float*, float*, float*, float* );
+									const float, const bool*, const bool*, const float*, const float*, const float*, const float*, const float*,
+									const float*, const float*, const float*, const float*, float*, float*, float* );
 
 __global__ void HYDMODX_Corrector_Drying( 	const float, const bool*, const bool*, const float*, const float*, const float*, const float*,
 											bool*, float*, float*, float* );
@@ -54,8 +58,8 @@ __global__ void HYDMODX_Corrector_Drying( 	const float, const bool*, const bool*
 __global__ void HYDMODX_Corrector_Interface( const bool*, const bool*, float* );
 
 __global__ void HYDMODX_Corrector(	const float, const float, const float, const float, const float, const float, const float, const float,
-									const bool*, const bool*, const float*, const float*, const float*, const float*, const float*,
-									const float*, const float*, const float*, const float*, const float*, const float*,
+									const float, const bool*, const bool*, const float*, const float*, const float*, const float*, const float*,
+									const float*, const float*, const float*, const float*, const float*, const float*, const float*,
 									float*, float*, float* );
 
 __global__ void kernelFUFV(	const bool*, const float*, const float*, const float*, const float*, float*, float* );
@@ -63,8 +67,8 @@ __global__ void kernelFUFV(	const bool*, const float*, const float*, const float
 // TVD_X
 __global__ void kernelTVDX( const float, const bool*, const float*, const float*, const float*, const float*, float*, float*, float* );
 
-__global__ void TVDX_post_kernel(	const bool, const bool*, const bool*, const float*, const float*, const float*,
-									float*, float*, float*, float* );
+__global__ void TVDX_post_kernel(	const bool, const bool*, const bool*, const float*, const float*, const float*, const float*,
+									float*, float*, float*, float*, float* );
 
 
 // HYDMOD_Y
@@ -74,8 +78,8 @@ __global__ void HYDMODY_Predictor_Drying(	const float, const bool*, const float*
 __global__ void HYDMODY_Predictor_Interface( const bool*, const bool*, float* );
 
 __global__ void HYDMODY_Predictor(	const float, const float, const float, const float, const float, const float, const float, const float,
-									const bool*, const bool*, const float*,	const float*, const float*, const float*, const float*,
-									const float*, const float*, const float*, float*, float*, float* );
+									const float, const bool*, const bool*, const float*, const float*, const float*, const float*, const float*,
+									const float*, const float*, const float*, const float*, float*, float*, float* );
 
 __global__ void HYDMODY_Corrector_Drying( 	const float, const bool*, const bool*, const float*, const float*, const float*, const float*,
 											bool*, float*, float*, float* );
@@ -83,8 +87,8 @@ __global__ void HYDMODY_Corrector_Drying( 	const float, const bool*, const bool*
 __global__ void HYDMODY_Corrector_Interface( const bool*, const bool*, float* );
 
 __global__ void HYDMODY_Corrector(	const float, const float, const float, const float, const float, const float, const float, const float,
-									const bool*, const bool*, const float*, const float*, const float*, const float*, const float*,
-									const float*, const float*, const float*, const float*, const float*, const float*,
+									const float, const bool*, const bool*, const float*, const float*, const float*, const float*, const float*,
+									const float*, const float*, const float*, const float*, const float*, const float*, const float*,
 									float*, float*, float* );
 
 __global__ void kernelGUGV(	const bool*, const float*, const float*, const float*, const float*, float*, float* );
@@ -92,8 +96,8 @@ __global__ void kernelGUGV(	const bool*, const float*, const float*, const float
 // TVD_Y
 __global__ void kernelTVDY( const float, const bool*, const float*, const float*, const float*, const float*, float*, float*, float* );
 
-__global__ void TVDY_post_kernel(	const bool, const bool*, const bool*, const float*, const float*, const float*,
-									float*, float*, float*, float* );
+__global__ void TVDY_post_kernel(	const bool, const bool*, const bool*, const float*, const float*, const float*, const float*,
+									float*, float*, float*, float*, float* );
 
 
 // Calculate bed shear stress

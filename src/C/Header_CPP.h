@@ -12,15 +12,13 @@
 
 
 // Select to use from std namespace
-using std::ofstream;
 using std::ostream;
-using std::scientific;
 using std::string;
 
 // =============================================== C Declarations =============================================== //
 
 // Input functions
-void readFilenames( const size_t, const string, char*, char*, char*, char*, char*, char* );
+void readFilenames( const string, string&, string&, string&, string&, string&, string& );
 
 
 // Output functions
@@ -32,9 +30,11 @@ void outputDomain(	ostream&, const int, const int, const float, const unsigned i
 					const float, const bool*, const float*, const float*, const float*, const float*, const float*, const float*,
 					unsigned int&, float& );
 
-void outputMaxWaterLvl(	ostream&, const int, const int, const float, const float*, const float* );
+void outputMaxWaterLvl(	ostream&, const int, const int, const float, const bool*, const float*, const float* );
 
-void outputMaxBedStress( ostream&, const int, const int, const float, const float* );
+void outputMaxBedStress( ostream&, const int, const int, const float, const bool*, const float* );
+
+void outputMaxVelocity( ostream&, const int, const int, const float, const bool*, const float* );
 
 
 // Utility functions
@@ -42,7 +42,7 @@ void calcReductionDims( const unsigned int, unsigned int&, unsigned int& );
 
 double calcElapsedTime( const struct timespec*, const struct timespec* );
 
-void outputTiming( ostream&, const char*, const double );
+void outputTiming( ostream&, const string, const double );
 
 
 #endif // _HEADER_CPP_H_

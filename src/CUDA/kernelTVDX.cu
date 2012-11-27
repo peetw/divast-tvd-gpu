@@ -131,8 +131,9 @@ __global__ void kernelTVDX( const float DTDX, const bool* iact, const float* H,
 //											TVDX_post_kernel													//
 //																												//
 // ============================================================================================================	//
-__global__ void TVDX_post_kernel(	const bool alter, const bool* IWET, const bool* iact, const float* etl, const float* qxl,
-									const float* qyl, float* etu, float* qxu, float* qyu, float* etmax )
+__global__ void TVDX_post_kernel(	const bool alter, const bool* IWET, const bool* iact,
+									const float* H, const float* etl, const float* qxl,	const float* qyl,
+									float* etu, float* qxu, float* qyu, float* etmax, float* uvmax )
 {
 	// Element index
 	unsigned int I = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
@@ -152,10 +153,17 @@ __global__ void TVDX_post_kernel(	const bool alter, const bool* IWET, const bool
 		qxu[I] = qxu[I] + qxl[IP1] - qxl[I];
 		qyu[I] = qyu[I] + qyl[IP1] - qyl[I];
 
-		// Update max water level
+		// Update max water level and velocity
 		if( alter )
 		{
-			etmax[I] = (etu[I] > etmax[I]) ? etu[I] : etmax[I] ;
+			float etutmp = etu[I];
+			float qxutmp = qxu[I];
+			float qyutmp = qyu[I];
+
+			etmax[I] = (etutmp > etmax[I]) ? etutmp : etmax[I];
+
+			float vel = sqrtf(qxutmp*qxutmp + qyutmp*qyutmp) / (H[I]+etutmp);
+			uvmax[I] = (vel > uvmax[I]) ? vel : uvmax[I];
 		}
 	}
 }

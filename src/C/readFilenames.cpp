@@ -1,17 +1,17 @@
 #include "Header_CPP.h"
 
-void readFilenames( const size_t STR_LEN, const string FILE_NAME, char* filenameParams, char* filenameTSeries,
-					char* filenameBC, char* filenameMPoints, char* filenameDomain, char* filenameIVals )
+void readFilenames( const string FILE_NAME, string& filenameParams, string& filenameTSeries,
+					string& filenameBC, string& filenameMPoints, string& filenameDomain, string& filenameIVals )
 {
 	std::ifstream fileFilenames;
 	fileFilenames.open( FILE_NAME.c_str() );
 
-	fileFilenames.getline( filenameParams,   STR_LEN );
-	fileFilenames.getline( filenameTSeries,  STR_LEN );
-	fileFilenames.getline( filenameBC,       STR_LEN );
-	fileFilenames.getline( filenameMPoints,  STR_LEN );
-	fileFilenames.getline( filenameDomain,   STR_LEN );
-	fileFilenames.getline( filenameIVals,    STR_LEN );
+	getline( fileFilenames, filenameParams );
+	getline( fileFilenames, filenameTSeries );
+	getline( fileFilenames, filenameBC );
+	getline( fileFilenames, filenameMPoints );
+	getline( fileFilenames, filenameDomain );
+	getline( fileFilenames, filenameIVals );
 
 	fileFilenames.close();
 }

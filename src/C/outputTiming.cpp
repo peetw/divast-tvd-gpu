@@ -1,6 +1,6 @@
 #include "Header_CPP.h"
 
-void outputTiming( std::ostream &fileTiming, const char* msg, const double tsec )
+void outputTiming( ostream& fileTiming, const string msg, const double tsec )
 {
 	int total = tsec * 1000;
 	int hour = total / (3600*1000);

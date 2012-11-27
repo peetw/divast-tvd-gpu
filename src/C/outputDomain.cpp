@@ -11,15 +11,15 @@ void outputDomain(	ostream &fileDomain, const int IMAX, const int JMAX, const fl
 
 	// Print progress status (use %.19s format for ctime() to remove the year and \n character)
 	time_t currentTime = time(NULL);
-	printf("\n %.19s\t%u / %u\t\tStep: %-7u\tTime: %f (s)", ctime(&currentTime), numOut, TOTAL_OUT, numStep, timeSim);
+	printf("\n %.19s\t%u / %u\tStep: %-7u\tTime: %f (s)", ctime(&currentTime), numOut, TOTAL_OUT, numStep, timeSim);
 
 	// Seperate time into minutes and seconds
-	float tMin = floor(timeSim / 60.0);
-	float tSec = timeSim - (tMin * 60);
+//	float tMin = floor(timeSim / 60.0);
+//	float tSec = timeSim - (tMin * 60);
 
 	// Ouput data for whole domain
 	fileDomain.precision(4);
-	fileDomain	<< scientific << std::uppercase << "Time:\t" << tMin << " min  " << tSec << " sec\n"
+	fileDomain	<< std::scientific << std::uppercase << " Time: " << timeSim << " sec\n"
 				<< "IMAX:\t" << IMAX << "\tJMAX:\t" << JMAX << "\n"
 				<< "X\t\tY\t\tH\t\tE\t\tQX\t\tQY\t\tTX\t\tTY\t\tIWET" << "\n\n";
 
@@ -29,7 +29,7 @@ void outputDomain(	ostream &fileDomain, const int IMAX, const int JMAX, const fl
 		{
 			unsigned int indx = i + j*IMAX;
 
-			fileDomain	<< scientific << i*DX << "\t" << j*DX << "\t"
+			fileDomain	<< std::scientific << i*DX << "\t" << j*DX << "\t"
 						<< H[indx] << "\t" << etu[indx] << "\t"
 						<< qxu[indx] << "\t" << qyu[indx] << "\t"
 						<< tbx[indx] << "\t" << tby[indx] << "\t"

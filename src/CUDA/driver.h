@@ -32,29 +32,29 @@ void driverHydbnd(	const int, const int, const int, const int, const int, const 
 					const float*, float*, float*, float*, float* );
 
 // HYDMOD_X
-void driverHYDMODX(	const dim3, const dim3, const int, const float, const float, const float,
-					const float, const float, const float, const float, const float,
+void driverHYDMODX(	const dim3, const dim3, const int, const int, const float, const float, const float,
+					const float, const float, const float, const float, const float, const float,
 					const bool*, const bool*, const float*, const float*, const float*,
 					bool*, float*, float*, float*, float*, float*, float*, float*, float*, float*,
-					float*, float*, float* );
+					float*, float*, float*, float* );
 
 // TVD_X
 void driverTVDX(	const dim3, const dim3, const bool, const float, const float, const bool*, const bool*,
 					const float*, const float*, const float*, const float*,
-					float*, float*, float*, float*, float*, float*, float* );
+					float*, float*, float*, float*, float*, float*, float*, float* );
 
 
 // HYDMOD_Y
-void driverHYDMODY(	const dim3, const dim3, const int, const float, const float, const float,
-					const float, const float, const float, const float, const float,
+void driverHYDMODY(	const dim3, const dim3, const int, const int, const float, const float, const float,
+					const float, const float, const float, const float, const float, const float,
 					const bool*, const bool*, const float*, const float*, const float*,
 					bool*, float*, float*, float*, float*, float*, float*, float*, float*, float*,
-					float*, float*, float* );
+					float*, float*, float*, float* );
 
 // TVD_Y
 void driverTVDY(	const dim3, const dim3, const bool, const float, const float, const bool*, const bool*,
 					const float*, const float*, const float*, const float*,
-					float*, float*, float*, float*, float*, float*, float* );
+					float*, float*, float*, float*, float*, float*, float*, float* );
 
 
 // Calculate bed shear stress

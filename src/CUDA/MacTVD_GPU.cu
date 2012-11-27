@@ -456,13 +456,13 @@ int main( int argc, char *argv[] )
 	cudaMemset( etl_d,   0.0f, ARRAY_MEM_4 );
 	cudaMemset( qxl_d,   0.0f, ARRAY_MEM_4 );
 	cudaMemset( qyl_d,   0.0f, ARRAY_MEM_4 );
-//	cudaMemset( ettmp_d, 0.0f, ARRAY_MEM_4 );
-//	cudaMemset( qxtmp_d, 0.0f, ARRAY_MEM_4 );
-//	cudaMemset( qytmp_d, 0.0f, ARRAY_MEM_4 );
-//	cudaMemset( chz_d,   0.0f, ARRAY_MEM_4 );
-//	cudaMemset( eddy_d,  0.0f, ARRAY_MEM_4 );
-//	cudaMemset( fx_d,    0.0f, ARRAY_MEM_4 );
-//	cudaMemset( fy_d,    0.0f, ARRAY_MEM_4 );
+	cudaMemset( ettmp_d, 0.0f, ARRAY_MEM_4 );
+	cudaMemset( qxtmp_d, 0.0f, ARRAY_MEM_4 );
+	cudaMemset( qytmp_d, 0.0f, ARRAY_MEM_4 );
+	cudaMemset( chz_d,   0.0f, ARRAY_MEM_4 );
+	cudaMemset( eddy_d,  0.0f, ARRAY_MEM_4 );
+	cudaMemset( fx_d,    0.0f, ARRAY_MEM_4 );
+	cudaMemset( fy_d,    0.0f, ARRAY_MEM_4 );
 
 
 	//	================================= Time step parameters =====================================	//

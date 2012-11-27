@@ -114,6 +114,9 @@ int main( int argc, char *argv[] )
 					&NQY1, &NQY2, &NQY8, &NQY9, &NQM9, &NCUL, &NMONIT, &ANGLAT, &BETA, &CRANT, &DPMIN,
 					&DTMAX, &DTMIN, &DX, &PRESES, &PRESET, &SSLOPE, &TIMESM, &TMONIT, &TPRINT);
 
+	// Calculate total number of domain output writes
+	const unsigned int TOTAL_OUT = floor(TIMESM/TPRINT) + 1;
+
 	// Define block dimensions
 	dim3 BLOCK(BLOCK_X, BLOCK_Y);
 
@@ -294,7 +297,7 @@ int main( int argc, char *argv[] )
 		fileMonPoints << "Time (min)" << "\tTotal vol (m3)";
 
 		for( unsigned int i = 1; i <= NMONIT; i++ )
-			fileMonPoints << "\t\tH(" << i << ")\t\t\tE(" << i << ")\t\t\tQX(" << i << ")\t\t\tQY(" << i << ")\t\t\tTX(" << i << ")\t\t\tTY(" << i << ")\t\t";
+			fileMonPoints << "\tH(" << i << ")\t\tE(" << i << ")\t\tQX(" << i << ")\t\tQY(" << i << ")\t\tTX(" << i << ")\t\tTY(" << i << ")\t\t";
 
 		fileMonPoints << "\n";
 	}
@@ -484,6 +487,7 @@ int main( int argc, char *argv[] )
 
 	// Initialize loop control variables
 	unsigned int numStep = 0;
+	unsigned int numOut = 0;
 	float timeSim = 0.0;
 	float timeMon = 0.0;
 	float timeOut = 0.0;
@@ -687,8 +691,8 @@ int main( int argc, char *argv[] )
 			if( (cpuThreadId == 2 && (timeSim > timeOut)) ||
 				(cpuThreadId == 0 && (timeSim > timeOut) && cpuThread2Exit == true) )
 			{
-				printf("\nTime step: %9u\t;\tTime (s): %f", numStep, timeSim);
-				outputDomain( fileDomain, IMAX, JMAX, DX, TPRINT, timeSim, IWET, H, etu, qxu, qyu, tbx, tby, timeOut );
+				outputDomain(	fileDomain, IMAX, JMAX, DX, TOTAL_OUT, TPRINT, numStep, timeSim,
+								IWET, H, etu, qxu, qyu, tbx, tby, numOut, timeOut );
 			}
 		}
 

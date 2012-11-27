@@ -1,5 +1,4 @@
-__global__ void kernelActiveCells(	const float PRESET, const bool* IALL, const float* H, const float* etu,
-									bool* iact )
+__global__ void kernelActiveCells(	const float PRESET, const bool* IALL, const float* H, const float* etu, bool* iact )
 {
 	// Element index
 	unsigned int I =	blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +

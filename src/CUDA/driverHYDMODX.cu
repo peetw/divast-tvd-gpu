@@ -96,8 +96,7 @@ void driverHYDMODX(	const dim3 GRID, const dim3 BLOCK, const int NFLCHZ, const f
 	//==================================================================//
 
 	// Launch kernel
-	HYDMODX_Corrector_Drying<<< GRID, BLOCK >>>(	DPMIN, IWET_d, IALL_d, H_d, etl_d, qxl_d, qyl_d, iact_d,
-													ettmp_d, qxtmp_d, qytmp_d );
+	HYDMODX_Corrector_Drying<<< GRID, BLOCK >>>( DPMIN, IWET_d, IALL_d, H_d, etl_d, qxl_d, qyl_d, iact_d, ettmp_d, qxtmp_d, qytmp_d );
 	utilCheckCUDAError( "HYDMODXCorrectorDrying kernel" );
 
 

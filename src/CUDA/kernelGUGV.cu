@@ -13,6 +13,7 @@ __global__ void kernelGUGV(	const bool* iact, const float* H, const float* et, c
 	{
 		float qytmp = qy[J];
 		float v = qytmp / (H[J] + et[J]);
+
 		gx[J] = qx[J] * v;
 		gy[J] = qytmp * v;
 	}

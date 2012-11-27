@@ -25,8 +25,9 @@ void outputMonPoints(	ostream&, const size_t, const int, const int, const int, c
 						const float, const int*, const int*, const float*, const float*, const float*, const float*,
 						const float*, const float*, float& );
 
-void outputDomain(	ostream&, const int, const int, const float, const float, const float, const bool*,
-					const float*, const float*, const float*, const float*, const float*, const float*, float& );
+void outputDomain(	ostream&, const int, const int, const float, const unsigned int, const float, const unsigned int,
+					const float, const bool*, const float*, const float*, const float*, const float*, const float*, const float*,
+					unsigned int&, float& );
 
 void outputMaxWaterLvl(	ostream&, const int, const int, const float, const float*, const float* );
 

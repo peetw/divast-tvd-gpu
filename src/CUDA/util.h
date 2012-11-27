@@ -6,8 +6,8 @@ void utilCheckCUDAError( const char* );
 
 
 // Output arrays to file for debugging
-void utilDebug(	const int, const int, const float, const size_t, const unsigned int, const float, const char*,
-				const float*, const float*, const float*, const float*, const float*, const float*,
-				float*, float*, float*, float*, float*, float* );
+void utilDebug(	const char*, const int, const int, const float, const size_t, const unsigned int, const float, const float, const float,
+				const float*, const float*, const float*, const float*, const float*, const float*, const float*, const float*, const float*,
+				float*, float*, float*, float*, float*, float*, float*, float*, float*, unsigned int& );
 
 #endif // _UTIL_H_

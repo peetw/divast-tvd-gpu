@@ -96,25 +96,14 @@ __global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const f
 
 				float qxmtmp = qxltmp - DTDXBETA*(fx[I+1] - fx[I]) + DTCORI*qyltmp;
 
-				if( (dptmp < PRESES || dptmpP1 < PRESES) && (fabsf(ttmp) > DET) )
-				{
-					qxmtmp = qxmtmp - HDTDXG * (dptmp + dptmpP1) * copysignf(DET,ttmp);
-				}
-				else
-				{
-					qxmtmp = qxmtmp - HDTDXG * (dptmp + dptmpP1) * ttmp;
-				}
+				qxmtmp = ( (dptmp < PRESES || dptmpP1 < PRESES) && (fabsf(ttmp) > DET) )
+							? qxmtmp - HDTDXG * (dptmp + dptmpP1) * copysignf(DET,ttmp)
+							: qxmtmp - HDTDXG * (dptmp + dptmpP1) * ttmp;
 
-				ttmp = DTG * sqrtf(powf(qxltmp,2) + powf(qyltmp,2)) / powf((dptmp*chz[I]),2);
+				ttmp = DTG * sqrtf(qxltmp*qxltmp + qyltmp*qyltmp) / (dptmp*dptmp*chz[I]*chz[I]);
 
-				if( ttmp < 0.3f )
-				{
-					qxm[I] = qxmtmp - ttmp*qxltmp;		// EXPLICIT SCHEME FOR BED FRICTION TERM
-				}
-				else
-				{
-					qxm[I] = qxmtmp / (1.0f+ttmp);		// IMPLICIT SCHEME FOR BED FRICTION TERM
-				}
+				// Bed friction term - if ttmp < 0.3 then explicit scheme, else implicit scheme
+				qxm[I] = (ttmp < 0.3f) ? qxmtmp - ttmp*qxltmp : qxmtmp / (1.0f+ttmp);
 			}
 			else
 			{
@@ -123,6 +112,7 @@ __global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const f
 
 			qym[I] = qyltmp - DTDXBETA*(fy[I+1] - fy[I]);
 			etm[I] = etltmp - DTDX*(qxl[I+1] - qxltmp) + HDT*qm[I];
+			//printf("etm: %f\tqxm: %f\tqym: %f\n", etm[I], qxm[I], qym[I] );
 		}
 		else	// Inactive cells
 		{
@@ -243,25 +233,14 @@ __global__ void HYDMODX_Corrector(	const float PRESES, const float DTDX, const f
 
 				qxutmp = qxl[I] - DTDXBETA*(fx[I]-fx[I-1]) + DTCORI*qymtmp;
 
-				if( (dptmp < PRESES || dptmpM1 < PRESES) && (fabsf(ttmp) > DET) )
-				{
-					qxutmp = qxutmp - HDTDXG * (dptmp + dptmpM1) * copysignf(DET,ttmp);
-				}
-				else
-				{
-					qxutmp = qxutmp - HDTDXG * (dptmp + dptmpM1) * ttmp;
-				}
+				qxutmp = ( (dptmp < PRESES || dptmpM1 < PRESES) && (fabsf(ttmp) > DET) )
+						? qxutmp - HDTDXG * (dptmp + dptmpM1) * copysignf(DET,ttmp)
+						: qxutmp - HDTDXG * (dptmp + dptmpM1) * ttmp;
 
-				ttmp = DTG * sqrtf(powf(qxmtmp,2) + powf(qymtmp,2)) / powf((dptmp*chz[I]),2);
+				ttmp = DTG * sqrtf(qxmtmp*qxmtmp + qymtmp*qymtmp) / (dptmp*dptmp*chz[I]*chz[I]);
 
-				if( ttmp < 0.3f )
-				{
-					qxutmp = qxutmp - ttmp*qxmtmp;		// EXPLICIT SCHEME FOR BED FRICTION TERM
-				}
-				else
-				{
-					qxutmp = qxutmp / (1.0f+ttmp);		// IMPLICIT SCHEME FOR BED FRICTION TERM
-				}
+				// Bed friction term - if ttmp < 0.3 then explicit scheme, else implicit scheme
+				qxutmp = (ttmp < 0.3f) ? qxutmp - ttmp*qxmtmp : qxutmp / (1.0f+ttmp);
 			}
 			else
 			{

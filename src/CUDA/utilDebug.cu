@@ -1,79 +1,57 @@
 #include "Header_CU.h"
 
-void utilDebug(	const int IMAX, const int JMAX, const float DX, const size_t ARRAY_MEM_4,
-				const unsigned int numStep, const float time, const char* msg,
+void utilDebug(	const char* msg, const int IMAX, const int JMAX, const float DX, const size_t ARRAY_MEM_4,
+				const unsigned int numStep, const float debugStart, const float debugEnd, const float timeSim,
 				const float* etl_d, const float* qxl_d, const float* qyl_d,
 				const float* etu_d, const float* qxu_d, const float* qyu_d,
-				float* etl, float* qxl, float* qyl,
-				float* etu, float* qxu, float* qyu )
+				const float* chz_d, const float* fx_d, const float* fy_d,
+				float* etl, float* qxl, float* qyl, float* etu, float* qxu, float* qyu,
+				float* chz, float* fx, float* fy, unsigned int& numDebug )
 {
-	// Display subroutine being debugged and current simulation time
-//	printf("\n\n%s\tTime: %f", msg, time);
-
-	// Copy data back to host
-	cudaMemcpy( etl, etl_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
-	cudaMemcpy( qxl, qxl_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
-	cudaMemcpy( qyl, qyl_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
-	cudaMemcpy( etu, etu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
-	cudaMemcpy( qxu, qxu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
-	cudaMemcpy( qyu, qyu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
-
-	// Char array to hold filename
-	char fileName[128];
-
-	// Output data to files
-	ofstream file;
-	sprintf( fileName, "debug/gpu_debug_%u_%.3E_%s.dat", numStep, time, msg );
-	file.open( fileName );
-
-	file << " I\t\t\t J\t\t\t ETL\t\t QXL\t\t QYL\t\t ETU\t\t QXU\t\t QYU\n";
-
-	file.precision(4);
-
-	for( unsigned int j = 0; j < JMAX; j++ )
+	if( timeSim > debugStart && timeSim < debugEnd )
 	{
-		for( unsigned int i = 0; i < IMAX; i++ )
+		// Update output count
+		numDebug++;
+
+		// Copy data back to host
+		cudaMemcpy( etl, etl_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+		cudaMemcpy( qxl, qxl_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+		cudaMemcpy( qyl, qyl_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+
+		cudaMemcpy( etu, etu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+		cudaMemcpy( qxu, qxu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+		cudaMemcpy( qyu, qyu_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+
+		cudaMemcpy( chz, chz_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+		cudaMemcpy( fx, fx_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+		cudaMemcpy( fy, fy_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
+
+		// Create filename
+		char fileName[128];
+		sprintf( fileName, "debug/%u_%s.dat", numDebug, msg );
+
+		// Output data to file
+		ofstream file;
+		file.open( fileName );
+
+		file << "# Debugging data for " << msg << "\tStep: " << numStep << "\tTime: " << timeSim << " (s)\n";
+		file << "I\t\tJ\t\tETL\t\tQXL\t\tQYL\t\tETU\t\tQXU\t\tQYU\t\tCHZ\t\tFX\t\tFY\n";
+
+		file.precision(4);
+
+		for( unsigned int j = 0; j < JMAX; j++ )
 		{
-			unsigned int indx = i + j*IMAX;
+			for( unsigned int i = 0; i < IMAX; i++ )
+			{
+				unsigned int indx = i + j*IMAX;
 
-			file	<< scientific << std::uppercase << " " << i*DX << "  " << j*DX << "  "
-					<< etl[indx] << "  " << qxl[indx] << "  " << qyl[indx] << "  "
-					<< etu[indx] << "  " << qxu[indx] << "  " << qyu[indx] << "\n";
+				file	<< scientific << std::uppercase << i*DX << "\t" << j*DX << "\t"
+						<< etl[indx] << "\t" << qxl[indx] << "\t" << qyl[indx] << "\t"
+						<< etu[indx] << "\t" << qxu[indx] << "\t" << qyu[indx] << "\t"
+						<< chz[indx] << "\t" << fx[indx] << "\t" << fy[indx] << "\n";
+			}
+
+			file << "\n";
 		}
-
-		file << "\n";
 	}
-
-
-//	// Display data
-//	unsigned int i;
-//
-//	printf("\netl:\t");
-//	for( i = 137; i < 148; i++ )
-//		printf("%14.7e ", etl[i]);
-//
-//	printf("\nqxl:\t");
-//	for( i = 137; i < 148; i++ )
-//		printf("%14.7e ", qxl[i]);
-//
-//	printf("\nqyl:\t");
-//	for( i = 137; i < 148; i++ )
-//		printf("%14.7e ", qyl[i]);
-//
-//	printf("\netu:\t");
-//	for( i = 137; i < 148; i++ )
-//		printf("%14.7e ", etu[i]);
-//
-//	printf("\nqxu:\t");
-//	for( i = 137; i < 148; i++ )
-//		printf("%14.7e ", qxu[i]);
-//
-//	printf("\nqyu:\t");
-//	for( i = 137; i < 148; i++ )
-//		printf("%14.7e ", qyu[i]);
-
-	// Wait until enter key is pressed
-//	std::cin.ignore();
-
-	return;
 }

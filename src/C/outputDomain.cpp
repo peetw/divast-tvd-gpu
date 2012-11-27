@@ -1,16 +1,21 @@
 #include "Header_CPP.h"
 
-void outputDomain(	ostream &fileDomain, const int IMAX, const int JMAX, const float DX, const float TPRINT,
-					const float time, const bool* IWET, const float* H, const float* etu,
+void outputDomain(	ostream &fileDomain, const int IMAX, const int JMAX, const float DX, const unsigned int TOTAL_OUT,
+					const float TPRINT, const unsigned int numStep, const float timeSim, const bool* IWET, const float* H, const float* etu,
 					const float* qxu, const float* qyu, const float* tbx, const float* tby,
-					float &timeOut )
+					unsigned int& numOut, float& timeOut )
 {
-	// Update output time
+	// Update output number and time
+	numOut++;
 	timeOut += TPRINT;
 
+	// Print progress status (use %.24s format for ctime() to remove the \n character)
+	time_t currentTime = time(NULL);
+	printf("\n\t%.24s\t%u / %u\t\tStep: %-9u\t\tTime: %f (s)", ctime(&currentTime), numOut, TOTAL_OUT, numStep, timeSim);
+
 	// Seperate time into minutes and seconds
-	float tMin = floor(time / 60.0);
-	float tSec = time - (tMin * 60);
+	float tMin = floor(timeSim / 60.0);
+	float tSec = timeSim - (tMin * 60);
 
 	// Ouput data for whole domain
 	fileDomain.precision(4);

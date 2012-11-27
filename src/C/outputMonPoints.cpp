@@ -1,7 +1,7 @@
 #include "Header_CPP.h"
 
 void outputMonPoints(	ostream &fileMonPoints, const size_t ARRAY_MEM_1, const int JMAX,
-						const int NMONIT, const int numStep, const float DX, const float TMONIT, const float time,
+						const int NMONIT, const int numStep, const float DX, const float TMONIT, const float timeSim,
 						const int* IMONIT, const int* JMONIT, const float* H, const float* etu,
 						const float* qxu, const float* qyu, const float* tbx, const float* tby, float &timeMon)
 {
@@ -10,16 +10,16 @@ void outputMonPoints(	ostream &fileMonPoints, const size_t ARRAY_MEM_1, const in
 	//printf("\nTime step: %9u\t;\tTime (s): %f", numStep, time);
 
 	// Calculate total volume of water in domain
-	float ttmp = 0.0;
+	float volume = 0.0;
 
 	for( unsigned int i = 0; i < ARRAY_MEM_1; i++ )
-		ttmp += H[i] + etu[i];
+		volume += H[i] + etu[i];
 
-	ttmp = ttmp * DX*DX;
+	volume = volume * DX*DX;
 
 	// Write monitoring point data to file
 	fileMonPoints.precision(4);
-	fileMonPoints << scientific << std::uppercase << time / 60.0 << "\t" << ttmp << "\t";
+	fileMonPoints << scientific << std::uppercase << timeSim / 60.0 << "\t" << volume << "\t";
 
 	for( unsigned int i = 0; i < NMONIT; i++)
 	{

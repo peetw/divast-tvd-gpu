@@ -12,6 +12,6 @@ __global__ void kernelActiveCellsTimeStep(	const float PRESET, const bool* IALL,
 		bool WET = (DP > PRESET);
 
 		iact[I] = WET;
-		vel[I] = (WET) ? sqrtf(9.81f*DP) + sqrtf(powf(qxu[I],2) + powf(qyu[I],2)) / DP : 0.0f;
+		vel[I] = (WET) ? sqrtf(9.81f*DP) + sqrtf(qxu[I]*qxu[I] + qyu[I]*qyu[I]) / DP : 0.0f;
 	}
 }

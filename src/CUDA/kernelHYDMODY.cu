@@ -103,25 +103,14 @@ __global__ void HYDMODY_Predictor(	const float PRESES, const float DTDX, const f
 
 				float qymtmp = qyltmp - DTDXBETA*(gy[J+offset] - gy[J]) - DTCORI*qxltmp;
 
-				if( (dptmp < PRESES || dptmpP1 < PRESES) && (fabsf(ttmp) > DET) )
-				{
-					qymtmp = qymtmp - HDTDXG * (dptmp + dptmpP1) * copysignf(DET,ttmp);
-				}
-				else
-				{
-					qymtmp = qymtmp - HDTDXG * (dptmp + dptmpP1) * ttmp;
-				}
+				qymtmp = ( (dptmp < PRESES || dptmpP1 < PRESES) && (fabsf(ttmp) > DET) )
+						? qymtmp - HDTDXG * (dptmp + dptmpP1) * copysignf(DET,ttmp)
+						: qymtmp - HDTDXG * (dptmp + dptmpP1) * ttmp;
 
-				ttmp = DTG * sqrtf(powf(qxltmp,2) + powf(qyltmp,2)) / powf((dptmp*chz[J]),2);
+				ttmp = DTG * sqrtf(qxltmp*qxltmp + qyltmp*qyltmp) / (dptmp*dptmp*chz[J]*chz[J]);
 
-				if( ttmp < 0.3f )
-				{
-					qym[J] = qymtmp - ttmp*qyltmp;		// EXPLICIT SCHEME FOR BED FRICTION TERM
-				}
-				else
-				{
-					qym[J] = qymtmp / (1.0f+ttmp);		// IMPLICIT SCHEME FOR BED FRICTION TERM
-				}
+				// Bed friction term - if ttmp < 0.3 then explicit scheme, else implicit scheme
+				qym[J] = (ttmp < 0.3f) ? qymtmp - ttmp*qyltmp : qymtmp / (1.0f+ttmp);
 			}
 			else
 			{
@@ -184,7 +173,7 @@ __global__ void HYDMODY_Corrector_Drying( 	const float DPMIN, const bool* IWET, 
 //																												//
 // ============================================================================================================ //
 // ============================================================================================================ //
-__global__ void HYDMODY_Corrector_Interface(	const bool* IWET, const bool* iact, float* qym )
+__global__ void HYDMODY_Corrector_Interface( const bool* IWET, const bool* iact, float* qym )
 {
 	// Element index
 	unsigned int J = blockIdx.x*blockDim.x*blockDim.y*gridDim.y + blockIdx.y*blockDim.y +
@@ -254,25 +243,14 @@ __global__ void HYDMODY_Corrector(	const float PRESES, const float DTDX, const f
 
 				qyutmp = qyl[J] - DTDXBETA*(gy[J]-gy[J-offset]) - DTCORI*qxmtmp;
 
-				if( (dptmp < PRESES || dptmpM1 < PRESES) && (fabsf(ttmp) > DET) )
-				{
-					qyutmp = qyutmp - HDTDXG * (dptmp + dptmpM1) * copysignf(DET,ttmp);
-				}
-				else
-				{
-					qyutmp = qyutmp - HDTDXG * (dptmp + dptmpM1) * ttmp;
-				}
+				qyutmp = ( (dptmp < PRESES || dptmpM1 < PRESES) && (fabsf(ttmp) > DET) )
+						? qyutmp - HDTDXG * (dptmp + dptmpM1) * copysignf(DET,ttmp)
+						: qyutmp - HDTDXG * (dptmp + dptmpM1) * ttmp;
 
-				ttmp = DTG * sqrtf(powf(qxmtmp,2) + powf(qymtmp,2)) / powf((dptmp*chz[J]),2);
+				ttmp = DTG * sqrtf(qxmtmp*qxmtmp + qymtmp*qymtmp) / (dptmp*dptmp*chz[J]*chz[J]);
 
-				if( ttmp < 0.3f )
-				{
-					qyutmp = qyutmp - ttmp*qymtmp;		// EXPLICIT SCHEME FOR BED FRICTION TERM
-				}
-				else
-				{
-					qyutmp = qyutmp / (1.0f+ttmp);		// IMPLICIT SCHEME FOR BED FRICTION TERM
-				}
+				// Bed friction term - if ttmp < 0.3 then explicit scheme, else implicit scheme
+				qyutmp = (ttmp < 0.3f) ? qyutmp - ttmp*qymtmp : qyutmp / (1.0f+ttmp);
 			}
 			else
 			{

@@ -96,8 +96,7 @@ void driverHYDMODY(	const dim3 GRID, const dim3 BLOCK, const int NFLCHZ, const f
 	//==========================================================//
 
 	// Launch kernel
-	HYDMODY_Corrector_Drying<<< GRID, BLOCK >>>(	DPMIN, IWET_d, IALL_d, H_d, etl_d, qxl_d, qyl_d,
-													iact_d, ettmp_d, qxtmp_d, qytmp_d );
+	HYDMODY_Corrector_Drying<<< GRID, BLOCK >>>( DPMIN, IWET_d, IALL_d, H_d, etl_d, qxl_d, qyl_d, iact_d, ettmp_d, qxtmp_d, qytmp_d );
 	utilCheckCUDAError( "HYDMODY_Corrector Drying kernel" );
 
 
@@ -147,18 +146,16 @@ void driverHYDMODY(	const dim3 GRID, const dim3 BLOCK, const int NFLCHZ, const f
 	// Launch kernel
 	if( NFLCHZ == 1 )
 	{
-		HYDMODY_Corrector<<< GRID, BLOCK >>>(	PRESES, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI,
-												DET, IWET_d, iact_d, H_d, VARCHZ_d, fx_d, fy_d,
-												qm_d, etl_d, qxl_d, qyl_d, ettmp_d, qxtmp_d, qytmp_d,
-												etu_d, qxu_d, qyu_d );
+		HYDMODY_Corrector<<< GRID, BLOCK >>>(	PRESES, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET,
+												IWET_d, iact_d, H_d, VARCHZ_d, fx_d, fy_d, qm_d, etl_d,
+												qxl_d, qyl_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
 		utilCheckCUDAError( "HYDMODY_Corrector kernel" );
 	}
 	else
 	{
-		HYDMODY_Corrector<<< GRID, BLOCK >>>(	PRESES, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI,
-												DET, IWET_d, iact_d, H_d, chz_d, fx_d, fy_d, qm_d,
-												etl_d, qxl_d, qyl_d, ettmp_d, qxtmp_d, qytmp_d,
-												etu_d, qxu_d, qyu_d );
+		HYDMODY_Corrector<<< GRID, BLOCK >>>(	PRESES, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET,
+												IWET_d, iact_d, H_d, chz_d, fx_d, fy_d, qm_d, etl_d,
+												qxl_d, qyl_d, ettmp_d, qxtmp_d, qytmp_d, etu_d, qxu_d, qyu_d );
 		utilCheckCUDAError( "HYDMODY_Corrector kernel" );
 	}
 }

@@ -13,6 +13,7 @@ __global__ void kernelFUFV(	const bool* iact, const float* H, const float* et, c
 	{
 		float qxtmp = qx[I];
 		float u = qxtmp / (H[I] + et[I]);
+
 		fx[I] = qxtmp * u;
 		fy[I] = qy[I] * u;
 	}

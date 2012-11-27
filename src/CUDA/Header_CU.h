@@ -2,7 +2,7 @@
 #define _HEADER_CU_H_
 
 // Main includes
-#include <cstdio>
+#include <stdio.h>
 #include <iostream>
 #include <fstream>
 #include <omp.h>

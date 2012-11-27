@@ -15,14 +15,14 @@ __global__ void kernelBedShearStress(	const float RHO, const float GRAV, const f
 		float qy = qyu[I];
 
 		// Main bed stress calculation
-		float tmp = ( RHO * GRAV * sqrtf(powf(qx,2) + powf(qy,2)) ) / powf(DP*chz[I],2);
+		float tmp = ( RHO * GRAV * sqrtf(qx*qx + qy*qy) ) / (DP*DP*chz[I]*chz[I]);
 
 		// Bed shear stresses in cartesian directions
 		tbx[I] = qx * tmp;
 		tby[I] = qy * tmp;
 
 		// Calculate magnitude
-		float tau = sqrtf( powf(qx*tmp,2) + powf(qy*tmp,2) );
+		float tau = sqrtf( qx*qx*tmp*tmp + qy*qy*tmp*tmp );
 
 		// Update max shear stress
 		taumax[I] = (tau > taumax[I]) ? tau : taumax[I];

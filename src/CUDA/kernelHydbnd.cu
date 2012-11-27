@@ -276,7 +276,7 @@ __global__ void kernelHydbndWaterLvl(	const int IMAX, const int NET1, const int 
 		for( unsigned int i = rowmin-1; i < rowmax; i++ )
 			for( unsigned int j = colmin-1; j < colmax; j++ )
 			{
-				float ttmp = powf(( 1.5f / sqrtf(19.62f) * sqrtf( powf(qxu[i+j*IMAX],2) + powf(qyu[i+j*IMAX],2) ) / ET4[tid+4] ),0.66667f);
+				float ttmp = powf(( 1.5f / sqrtf(19.62f) * sqrtf( qxu[i+j*IMAX]*qxu[i+j*IMAX] + qyu[i+j*IMAX]*qyu[i+j*IMAX] ) / ET4[tid+4] ),0.66667f);
 
 				etu[i+j*IMAX] = ttmp - H[i+j*IMAX];
 			}

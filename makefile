@@ -3,9 +3,9 @@ TOP = $(CURDIR)
 OBJDIR = $(TOP)/obj
 
 # Source file directories
-FORDIR = src/Fortran
-CPPDIR = src/C
-CUDIR = src/CUDA
+FORDIR = src/fortran
+CPPDIR = src/c
+CUDIR = src/cuda
 
 # FORTRAN object files
 F_SRC = $(wildcard $(FORDIR)/*.f95)

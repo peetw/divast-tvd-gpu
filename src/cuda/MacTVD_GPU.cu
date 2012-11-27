@@ -1,5 +1,5 @@
-#include "../Fortran/Header_F.h"
-#include "../C/Header_CPP.h"
+#include "../fortran/Header_F.h"
+#include "../c/Header_CPP.h"
 #include "Header_CU.h"
 
 /* ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++	//

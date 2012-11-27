@@ -1,15 +1,9 @@
-MacTVD_GPU
 .project
 .cproject
 .depend
-*.bak
 *.dat
-*.tmp
 .settings/
-Backup/
 bin/
-compile-output/
-debug/
 inp/
 obj/
 out/

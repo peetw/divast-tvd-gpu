@@ -8,16 +8,19 @@
 #include <iostream>
 #include <fstream>
 #include <iomanip>
+#include <string>
+
 
 // Select to use from std namespace
 using std::ofstream;
 using std::ostream;
 using std::scientific;
+using std::string;
 
 // =============================================== C Declarations =============================================== //
 
 // Input functions
-void readFilenames( const size_t, const char*, char*, char*, char*, char*, char*, char*, char*, char* );
+void readFilenames( const size_t, const string, char*, char*, char*, char*, char*, char* );
 
 
 // Output functions

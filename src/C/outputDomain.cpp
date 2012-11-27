@@ -9,9 +9,9 @@ void outputDomain(	ostream &fileDomain, const int IMAX, const int JMAX, const fl
 	numOut++;
 	timeOut += TPRINT;
 
-	// Print progress status (use %.24s format for ctime() to remove the \n character)
+	// Print progress status (use %.19s format for ctime() to remove the year and \n character)
 	time_t currentTime = time(NULL);
-	printf("\n\t%.24s\t%u / %u\t\tStep: %-9u\t\tTime: %f (s)", ctime(&currentTime), numOut, TOTAL_OUT, numStep, timeSim);
+	printf("\n %.19s\t%u / %u\t\tStep: %-7u\tTime: %f (s)", ctime(&currentTime), numOut, TOTAL_OUT, numStep, timeSim);
 
 	// Seperate time into minutes and seconds
 	float tMin = floor(timeSim / 60.0);
@@ -21,7 +21,7 @@ void outputDomain(	ostream &fileDomain, const int IMAX, const int JMAX, const fl
 	fileDomain.precision(4);
 	fileDomain	<< scientific << std::uppercase << "Time:\t" << tMin << " min  " << tSec << " sec\n"
 				<< "IMAX:\t" << IMAX << "\tJMAX:\t" << JMAX << "\n"
-				<< "X\t\t\t\tY\t\t\t\tH\t\t\t\tE\t\t\t\tQX\t\t\t\tQY\t\t\t\tTX\t\t\t\tTY\t\t\t\tIWET" << "\n\n";
+				<< "X\t\tY\t\tH\t\tE\t\tQX\t\tQY\t\tTX\t\tTY\t\tIWET" << "\n\n";
 
 	for( unsigned int j = 0; j < JMAX; j++ )
 	{

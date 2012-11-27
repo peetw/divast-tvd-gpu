@@ -112,7 +112,6 @@ __global__ void HYDMODX_Predictor(	const float PRESES, const float DTDX, const f
 
 			qym[I] = qyltmp - DTDXBETA*(fy[I+1] - fy[I]);
 			etm[I] = etltmp - DTDX*(qxl[I+1] - qxltmp) + HDT*qm[I];
-			//printf("etm: %f\tqxm: %f\tqym: %f\n", etm[I], qxm[I], qym[I] );
 		}
 		else	// Inactive cells
 		{

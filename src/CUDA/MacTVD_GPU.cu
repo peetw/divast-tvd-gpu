@@ -43,7 +43,7 @@
 int main( int argc, char *argv[] )
 {
 	//	=================================== Command line parameters =====================================	//
-	char* FILE_NAME;
+	string FILE_NAME;
 
 	if( argc == 2 )
 	{
@@ -55,11 +55,18 @@ int main( int argc, char *argv[] )
 		exit(0);
 	}
 
+	// Model name
+	string modelName = FILE_NAME;
+	size_t found = modelName.rfind(".dat");
+	if( found != string::npos )
+		modelName.replace( found, 4, "" );
+
 
 	//	====================================== Timing log file ==========================================	//
 
+	string filenameTiming = "out/" + modelName + "_TM.dat";
 	ofstream fileTiming;
-	fileTiming.open("timing.dat");
+	fileTiming.open( filenameTiming.c_str() );
 
 	time_t startDate;
 	time(&startDate);
@@ -84,20 +91,16 @@ int main( int argc, char *argv[] )
 	const size_t STR_LEN = 256;
 
 	// Input file names
-	char filenameParamsIn[STR_LEN];
-	char filenameTSeriesIn[STR_LEN];
-	char filenameBCIn[STR_LEN];
-	char filenameMPointsIn[STR_LEN];
-	char filenameDomainIn[STR_LEN];
-	char filenameIValsIn[STR_LEN];
-
-	// Output file names
-	char filenameMPointsOut[STR_LEN];
-	char filenameDomainOut[STR_LEN];
+	char filenameParams[STR_LEN];
+	char filenameTSeries[STR_LEN];
+	char filenameBC[STR_LEN];
+	char filenameMPoints[STR_LEN];
+	char filenameDomain[STR_LEN];
+	char filenameIVals[STR_LEN];
 
 	// Read in file names
-	readFilenames(	STR_LEN, FILE_NAME, filenameParamsIn, filenameTSeriesIn, filenameBCIn, filenameMPointsIn, filenameDomainIn,
-					filenameIValsIn, filenameMPointsOut, filenameDomainOut );
+	readFilenames(	STR_LEN, FILE_NAME, filenameParams, filenameTSeries, filenameBC, filenameMPoints, filenameDomain,
+					filenameIVals );
 
 
 	//	============================ Control parameters and array lengths ==============================	//
@@ -109,7 +112,7 @@ int main( int argc, char *argv[] )
 	float ANGLAT, BETA, CRANT, DPMIN, DTMAX, DTMIN, DX, PRESES, PRESET, SSLOPE, TIMESM, TMONIT, TPRINT;
 
 	// Read in values
-	read_params_(	filenameParamsIn, &STR_LEN, &IMAX, &JMAX, &BLOCK_X, &BLOCK_Y, &NFLALT, &NFLCHZ, &NFLTVD, &NDATASET, &NUMDATAM,
+	read_params_(	filenameParams, &STR_LEN, &IMAX, &JMAX, &BLOCK_X, &BLOCK_Y, &NFLALT, &NFLCHZ, &NFLTVD, &NDATASET, &NUMDATAM,
 					&NET1, &NET2, &NET3, &NET4, &NET8, &NET9, &NQX1, &NQX2, &NQX8, &NQX9,
 					&NQY1, &NQY2, &NQY8, &NQY9, &NQM9, &NCUL, &NMONIT, &ANGLAT, &BETA, &CRANT, &DPMIN,
 					&DTMAX, &DTMIN, &DX, &PRESES, &PRESET, &SSLOPE, &TIMESM, &TMONIT, &TPRINT);
@@ -141,7 +144,7 @@ int main( int argc, char *argv[] )
 	float* VDATA = new float[ NDATASET*NUMDATAM ];
 
 	// Read time series data
-	read_time_series_( filenameTSeriesIn, &STR_LEN, &NDATASET, &NUMDATAM, NUMDATA, TDATA, VDATA );
+	read_time_series_( filenameTSeries, &STR_LEN, &NDATASET, &NUMDATAM, NUMDATA, TDATA, VDATA );
 
 	// Initialize device array pointers
 	int* NUMDATA_d;
@@ -188,7 +191,7 @@ int main( int argc, char *argv[] )
 	float* CUL = new float[6*NCUL];
 
 	// Read in boundary conditions
-	read_boundary_cond_(	filenameBCIn, &STR_LEN, &NET1, &NET2, &NET3, &NET4, &NET8, &NET9,
+	read_boundary_cond_(	filenameBC, &STR_LEN, &NET1, &NET2, &NET3, &NET4, &NET8, &NET9,
 							&NQX1, &NQX2, &NQX8, &NQX9, &NQY1, &NQY2, &NQY8, &NQY9, &NQM9, &NCUL,
 							ET1, ET2, ET3, ET4, ET8, ET9,
 							QX1, QX2, QX8, QX9, QY1, QY2, QY8, QY9, QM9, CUL );
@@ -285,14 +288,15 @@ int main( int argc, char *argv[] )
 	int* JMONIT = new int[NMONIT];
 
 	// Read in monitoring points
-	read_monitoring_points_( filenameMPointsIn, &STR_LEN, &NMONIT, IMONIT, JMONIT );
+	read_monitoring_points_( filenameMPoints, &STR_LEN, &NMONIT, IMONIT, JMONIT );
 
 	// Open output file for monitoring point data
+	string filenameMPointsOut = "out/" + modelName + "_LST.dat";
 	ofstream fileMonPoints;
 
 	if( NMONIT > 0 )
 	{
-		fileMonPoints.open( filenameMPointsOut );
+		fileMonPoints.open( filenameMPointsOut.c_str() );
 
 		fileMonPoints << "Time (min)" << "\tTotal vol (m3)";
 
@@ -310,7 +314,7 @@ int main( int argc, char *argv[] )
 	bool* IALL = new bool[NUM_CELLS];
 
 	// Read in domain description and determine IALL
-	read_domain_( filenameDomainIn, &STR_LEN, &IMAX, &JMAX, IWET, IALL );
+	read_domain_( filenameDomain, &STR_LEN, &IMAX, &JMAX, IWET, IALL );
 
 	// Initialize device array pointers
 	bool* IWET_d;
@@ -350,7 +354,7 @@ int main( int argc, char *argv[] )
 	cudaHostAlloc( (void**) &qyu, ARRAY_MEM_4, cudaHostAllocDefault );
 
 	// Read in initial values
-	read_initial_vals_( filenameIValsIn, &STR_LEN, &IMAX, &JMAX, H, etu, qxu, qyu, VARCHZ, qm, etmax );
+	read_initial_vals_( filenameIVals, &STR_LEN, &IMAX, &JMAX, H, etu, qxu, qyu, VARCHZ, qm, etmax );
 
 	// Initialize device array pointers
 	float* H_d;
@@ -497,17 +501,17 @@ int main( int argc, char *argv[] )
 	bool cpuThread1Exit = false;
 	bool cpuThread2Exit = false;
 
-	// Debug control
-	int a = system("rm -f debug/*");
 
 	//	========================================= Main loop =========================================	//
 
 	// Open output file for domain
+	string filenameDomainOut = "out/" + modelName + "_UVE.dat";
 	ofstream fileDomain;
-	fileDomain.open( filenameDomainOut );
+	fileDomain.open( filenameDomainOut.c_str() );
+
 
 	// Begin modelling
-	printf("\n\n\t\t*** MODELLING STARTED *** \n");
+	printf("\n\n MODELLING STARTED ...\n");
 
 	// Launch CPU threads
 	unsigned int cpuThreadId;
@@ -709,9 +713,6 @@ int main( int argc, char *argv[] )
 		#pragma omp barrier
 	}
 
-	// Modelling complete
-	printf( "\n\n\t\t*** MODELLING COMPLETE ***\n\n" );
-
 	// Output max water elevation data
 	cudaMemcpy( etmax, etmax_d, ARRAY_MEM_4, cudaMemcpyDeviceToHost );
 	outputMaxWaterLvl( fileDomain, IMAX, JMAX, DX, H, etmax );
@@ -728,6 +729,13 @@ int main( int argc, char *argv[] )
 	fileTiming	<< "\n\n\n*******************************************************************\n"
 				<< " FINISH DATE AND TIME: " << ctime(&endDate)
 				<< "*******************************************************************";
+
+	// Modelling complete
+	unsigned int totalSec = (unsigned int) difftime( endDate, startDate );
+	unsigned int totalHour = totalSec / 3600;
+	unsigned int totalMin = (totalSec - 3600*totalHour) / 60;
+	totalSec = totalSec - 3600*totalHour - 60*totalMin;
+	printf( "\n\n MODELLING COMPLETE - TIME TAKEN: %u (h) %u (m) %u (s)\n\n", totalHour, totalMin, totalSec );
 
 	// Close output files
 	if( NMONIT > 0 )

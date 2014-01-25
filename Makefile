@@ -44,9 +44,8 @@ NVCC = /usr/local/cuda/bin/nvcc
 
 # Compiler options
 FFLAGS = -c -O3
-CFLAGS = -c -O3
+CXXFLAGS = -c -O3
 NVCCFLAGS = -c -arch=sm_20 -O3 --use_fast_math -Xcompiler -fopenmp
-#NVCCFLAGS += --ptxas-options=-v
 
 # Linker options
 LDFLAGS = -fopenmp
@@ -72,7 +71,7 @@ $(BIN): $(F_OBJ) $(CPP_OBJ) $(CU_OBJ)
 
 # DETERMINE DEPENDICES
 $(DEP): $(CPP_SRC) $(CU_SRC)
-	@$(CXX) -xc++ $(CFLAGS) -MM $^ >> $(DEP)
+	@$(CXX) -xc++ $(CXXFLAGS) -MM $^ >> $(DEP)
 	@sed -i 's|.*:|$(OBJDIR)/&|' $(DEP)
 
 -include $(DEP)
@@ -83,7 +82,7 @@ $(OBJDIR)/%.o: $(FORDIR)/%.f95 $(F_H)
 
 # COMPILE - C++
 $(OBJDIR)/%.o: $(CPPDIR)/%.cpp
-	$(CXX) $(CFLAGS) $< -o $@
+	$(CXX) $(CXXFLAGS) $< -o $@
 
 # COMPILE - CUDA
 $(OBJDIR)/%.o: $(CUDIR)/%.cu

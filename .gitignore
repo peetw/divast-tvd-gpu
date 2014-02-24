@@ -1,8 +1,4 @@
-.project
-.cproject
 .depend
-*.dat
-.settings/
 bin/
 inp/
 obj/

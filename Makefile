@@ -26,8 +26,8 @@ DEP = .depend
 CXXFLAGS = -c -O3
 
 # Linker options
-LDFLAGS = -fopenmp
-LDLIBS = -lrt
+#LDFLAGS = -fopenmp
+#LDLIBS = -lrt
 
 # Non-file targets
 .PHONY: all clean
@@ -53,7 +53,7 @@ $(DEP): $(CPP_SRC)
 -include $(DEP)
 
 # Compile C++
-$(OBJDIR)/%.o: $(CPPDIR)/%.cpp
+$(OBJDIR)/%.o: $(SRCDIR)/%.cpp
 	$(CXX) $(CXXFLAGS) $< -o $@
 
 # Clean project

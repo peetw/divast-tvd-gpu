@@ -1,5 +1,15 @@
+# Eclipse
+.cproject
+.project
+.settings
+
+# Compiler
 .depend
 bin/
-inp/
 obj/
+
+# Program
+inp/
 out/
+
+# Misc

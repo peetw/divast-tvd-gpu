@@ -1,33 +1,31 @@
+# Project name
+PROJECT = divast-tvd-gpu
+
 # Main directories
-BINDIR = bin
-INPDIR = inp
-OBJDIR = obj
-OUTDIR = out
-SRCDIR = src
+DIR_BIN = bin
+DIR_OBJ = obj
+DIR_SRC = src
 
 # Directories to create if not already existant
-MKDIR := $(BINDIR) $(INPDIR) $(OBJDIR) $(OUTDIR)
+MKDIR := $(DIR_BIN) $(DIR_OBJ)
 
 # Binary file
-BIN := $(BINDIR)/divast-tvd-gpu
+BIN := $(DIR_BIN)/$(PROJECT)
 
 # C++ source files
-CPP_SRC := $(wildcard $(SRCDIR)/*.cpp)
-CPP_OBJ := $(patsubst %.cpp,%.o,$(subst $(SRCDIR),$(OBJDIR),$(CPP_SRC)))
+SRC_CPP := $(wildcard $(DIR_SRC)/*.cpp)
+OBJ_CPP := $(patsubst %.cpp,%.o,$(subst $(DIR_SRC),$(DIR_OBJ),$(SRC_CPP)))
 
 # Dependency file
 DEP = .depend
-
-# NOTES
-# Use -fopenmp with g++ to link code containing OpenMP
-# Use -lrt to be able to use clock_gettime
 
 # Compiler options
 CXXFLAGS = -c -O3
 
 # Linker options
-#LDFLAGS = -fopenmp
-#LDLIBS = -lrt
+LDFLAGS =
+LDPATHS =
+LDLIBS =
 
 # Non-file targets
 .PHONY: all clean
@@ -40,24 +38,24 @@ $(MKDIR):
 	mkdir -p $@
 
 # Create binary
-$(BIN): $(CPP_OBJ)
+$(BIN): $(OBJ_CPP)
 	@$(RM) $(BIN)
 	$(CXX) $(LDFLAGS) $^ $(LDPATHS) $(LDLIBS) -o $@
 	@echo "\n**** Compiled on: "`date`" ****"
 
 # Determine dependices
-$(DEP): $(CPP_SRC)
+$(DEP): $(SRC_CPP)
 	@$(CXX) -xc++ $(CXXFLAGS) -MM $^ >> $(DEP)
-	@sed -i 's|.*:|$(OBJDIR)/&|' $(DEP)
+	@sed -i 's|.*:|$(DIR_OBJ)/&|' $(DEP)
 
 -include $(DEP)
 
 # Compile C++
-$(OBJDIR)/%.o: $(SRCDIR)/%.cpp
+$(DIR_OBJ)/%.o: $(DIR_SRC)/%.cpp
 	$(CXX) $(CXXFLAGS) $< -o $@
 
 # Clean project
 clean:
 	$(RM) $(BIN)
 	$(RM) $(DEP)
-	$(RM) $(CPP_OBJ)
+	$(RM) $(OBJ_CPP)

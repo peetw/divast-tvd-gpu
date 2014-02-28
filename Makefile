@@ -21,11 +21,12 @@ DEP = .depend
 
 # Compiler options
 CXXFLAGS = -c -O3 -std=c++0x
+INCLUDES = -I/opt/AMDAPP/include
 
 # Linker options
 LDFLAGS =
-LDPATHS =
-LDLIBS =
+LDPATHS = -L/opt/AMDAPP/lib
+LDLIBS = -lOpenCL
 
 # Non-file targets
 .PHONY: all clean
@@ -52,7 +53,7 @@ $(DEP): $(SRC_CPP)
 
 # Compile C++
 $(DIR_OBJ)/%.o: $(DIR_SRC)/%.cpp
-	$(CXX) $(CXXFLAGS) $< -o $@
+	$(CXX) $(CXXFLAGS) $(INCLUDES) $< -o $@
 
 # Clean project
 clean:

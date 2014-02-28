@@ -20,7 +20,7 @@ OBJ_CPP := $(patsubst %.cpp,%.o,$(subst $(DIR_SRC),$(DIR_OBJ),$(SRC_CPP)))
 DEP = .depend
 
 # Compiler options
-CXXFLAGS = -c -O3
+CXXFLAGS = -c -O3 -std=c++0x
 
 # Linker options
 LDFLAGS =

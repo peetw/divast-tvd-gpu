@@ -29,10 +29,14 @@ LDPATHS = -L/opt/AMDAPP/lib
 LDLIBS = -lOpenCL
 
 # Non-file targets
-.PHONY: all clean
+.PHONY: all debug clean
 
 # Default target
 all: $(MKDIR) $(BIN)
+
+# Debug target
+debug: CXXFLAGS := -g $(filter-out -O%, $(CXXFLAGS))
+debug: all
 
 # Create directories
 $(MKDIR):

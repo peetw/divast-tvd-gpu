@@ -20,7 +20,7 @@ OBJ_CPP := $(patsubst %.cpp,%.o,$(subst $(DIR_SRC),$(DIR_OBJ),$(SRC_CPP)))
 DEP = .depend
 
 # Compiler options
-CXXFLAGS = -c -std=c++0x -O3 -march=native -mtune=native
+CXXFLAGS = -c -std=c++0x -O3 -march=native -mtune=native -Wall -Werror
 INCLUDES = -I/opt/AMDAPP/include
 
 # Linker options

@@ -1,12 +1,9 @@
 #include "OverviewTab.h"
 #include "ui_OverviewTab.h"
 
-#include "core/OpenCL.h"
-
-OverviewTab::OverviewTab(OpenCL *opencl, QWidget *parent) :
+OverviewTab::OverviewTab(QWidget *parent) :
     QWidget(parent),
-    ui(new Ui::OverviewTab),
-    opencl(opencl)
+    ui(new Ui::OverviewTab)
 {
     ui->setupUi(this);
 }

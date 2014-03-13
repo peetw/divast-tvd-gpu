@@ -3,11 +3,8 @@
 
 #include <QWidget>
 
-// Forward declarations
-class OpenCL;
-
 namespace Ui {
-class OverviewTab;
+    class OverviewTab;
 }
 
 class OverviewTab : public QWidget
@@ -15,12 +12,11 @@ class OverviewTab : public QWidget
     Q_OBJECT
 
 public:
-    explicit OverviewTab(OpenCL *opencl, QWidget *parent = 0);
+    explicit OverviewTab(QWidget *parent = 0);
     ~OverviewTab();
 
 private:
     Ui::OverviewTab *ui;
-    OpenCL *opencl;
 };
 
 #endif // OVERVIEWTAB_H

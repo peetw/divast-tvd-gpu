@@ -6,6 +6,7 @@
 #include "core/OpenCL.h"
 #include "HardwareTab.h"
 #include "OverviewTab.h"
+#include "ParamsTab.h"
 #include "Plot.h"
 
 MainWindow::MainWindow(QWidget *parent) :
@@ -18,6 +19,7 @@ MainWindow::MainWindow(QWidget *parent) :
     // Add tabs
     ui->tabWidget->addTab(new OverviewTab, "Overview");
     ui->tabWidget->addTab(new HardwareTab(opencl), "Hardware");
+    ui->tabWidget->addTab(new ParamsTab, "Simulation Parameters");
     ui->tabWidget->addTab(new Plot, "Plot test");
 }
 

@@ -12,31 +12,6 @@ namespace Ui {
 class HardwareTab;
 }
 
-struct DeviceDetails {
-    cl::Device device;
-    QString name;
-    QString type;
-    QString vendor;
-    QString openCLVer;
-    QString profile;
-    unsigned int computeUnits;
-    QString clockFreq;
-    QString globalMem;
-    QString constantMem;
-    QString localMem;
-    QString extensions;
-};
-
-struct PlatformDetails {
-    cl::Platform platform;
-    QString name;
-    QString vendor;
-    QString openCLVer;
-    QString profile;
-    QString extensions;
-    std::vector<DeviceDetails> devices;
-};
-
 class HardwareTab : public QWidget
 {
     Q_OBJECT
@@ -54,11 +29,10 @@ private:
     // Variables
     Ui::HardwareTab *ui;
     OpenCL *opencl;
-    std::vector<PlatformDetails> platformList;
     int currentPlatform;
 
-    // Functions
-    void getHardwareDetails();
+    // Methods
+    void populatePlatformComboBox();
 };
 
 #endif // HARDWARETAB_H

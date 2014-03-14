@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="project" type="projectType" />
+  <xs:complexType name="projectType">
+    <xs:sequence>
+      <xs:element name="projectDetails" type="projectDetailsType"></xs:element>
+      <xs:element name="fileLocations" type="fileLocationsType"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="projectDetailsType">
+    <xs:sequence>
+      <xs:element name="name" type="xs:string"></xs:element>
+      <xs:element name="description" type="xs:string"></xs:element>
+      <xs:element name="creator" type="xs:string"></xs:element>
+      <xs:element name="email" type="xs:string"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="fileLocationsType">
+    <xs:sequence>
+      <xs:element name="params" type="xs:string"></xs:element>
+      <xs:element name="digitalElevationModel" type="xs:string"></xs:element>
+      <xs:element name="initialValues" type="xs:string"></xs:element>
+      <xs:element name="boundaryConditions" type="xs:string"></xs:element>
+      <xs:element name="monitoringPoints" type="xs:string"></xs:element>
+      <xs:element name="vegetationData" type="xs:string"></xs:element>
+      <xs:element name="outputFolder" type="xs:string" default="output"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

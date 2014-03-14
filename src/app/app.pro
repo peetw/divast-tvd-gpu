@@ -6,6 +6,7 @@ TARGET = divast-tvd-gpu
 TEMPLATE = app
 
 include(core/core.pri)
+include(schema/schema.pri)
 include(ui/ui.pri)
 include(../libs/libs.pri)
 

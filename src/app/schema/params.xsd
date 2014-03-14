@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="params" type="paramsType" />
+  <xs:complexType name="paramsType">
+    <xs:sequence>
+      <xs:element name="simulationControl" type="simulationControlType"></xs:element>
+      <xs:element name="constants" type="constantsType"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="simulationControlType">
+    <xs:sequence>
+      <xs:element name="solutionScheme" type="solutionSchemeType" default="MacCormackTVD"></xs:element>
+      <xs:element name="bedRoughnessScheme" type="bedRoughnessSchemeType" default="CWRough"></xs:element>
+      <xs:element name="eddyViscosityScheme" type="eddyViscositySchemeType" default="depthAveraged"></xs:element>
+      <xs:element name="simulationTime" type="durationType" default="10:00:00.000"></xs:element>
+      <xs:element name="outputInterval" type="durationType" default="00:30:00.000"></xs:element>
+      <xs:element name="timeStep" type="timeStepType" default="00:00:00.500"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="constantsType">
+    <xs:sequence>
+      <xs:element name="physicalConstants" type="physicalConstantsType"></xs:element>
+      <xs:element name="simulationConstants" type="simulationConstantsType"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="physicalConstantsType">
+    <xs:sequence>
+      <xs:element name="gravity" type="xs:decimal" default="-9.81"></xs:element>
+      <xs:element name="viscosityAir" type="positiveDecimal" default="0.0000182"></xs:element>
+      <xs:element name="viscosityWater" type="positiveDecimal" default="0.001"></xs:element>
+      <xs:element name="densityAir" type="positiveDecimal" default="1.205"></xs:element>
+      <xs:element name="densityWater" type="positiveDecimal" default="1000.0"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="simulationConstantsType">
+    <xs:sequence>
+      <xs:element name="minWaterDepth" type="positiveDecimal" default="0.01"></xs:element>
+      <xs:element name="courantNumber" type="positiveDecimal" default="0.95"></xs:element>
+      <xs:element name="momentumCorrection" type="positiveDecimal" default="1.016"></xs:element>
+      <xs:element name="eddyCoefficient" type="positiveDecimal" default="1.0"></xs:element>
+      <xs:element name="lattitude" type="xs:decimal" default="0.0"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="solutionSchemeRestriction">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="MacCormack" />
+      <xs:enumeration value="MacCormackTVD" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="solutionSchemeType">
+    <xs:simpleContent>
+      <xs:extension base="solutionSchemeRestriction">
+        <xs:attribute name="alternateDirection" type="xs:boolean" default="true"></xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="bedRoughnessSchemeType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="constant" />
+      <xs:enumeration value="Mannings" />
+      <xs:enumeration value="CWTransitional" />
+      <xs:enumeration value="CWRough" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="eddyViscositySchemeType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="depthAveraged" />
+      <xs:enumeration value="mixingLength" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="durationType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]+:[0-9][0-9]?:[0-9][0-9]?(\.[0-9]*)?"></xs:pattern>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="timeStepType">
+    <xs:simpleContent>
+      <xs:extension base="durationType">
+        <xs:attribute name="min" type="durationType" default="00:00:00.100"></xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:simpleType name="positiveDecimal">
+    <xs:restriction base="xs:decimal">
+      <xs:minExclusive value="0"></xs:minExclusive>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

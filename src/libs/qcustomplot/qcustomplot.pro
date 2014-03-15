@@ -2,17 +2,16 @@
 #  Project to compile QCustomPlot as shared library (.so/.dll) from the amalgamated sources
 #
 
-QT += core gui
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets printsupport
+QT += core gui widgets printsupport
 
 DEFINES += QCUSTOMPLOT_COMPILE_LIBRARY
 TEMPLATE = lib
-CONFIG += shared debug_and_release build_all
+CONFIG += shared
 VERSION = 1.2.0.2   # Actually v.1.2.0-beta2 but non-numeric characters are forbidden by mingw's tool 'windres'
 
 TARGET = qcustomplot
 CONFIG(debug, debug|release) {
-  TARGET = $$join(TARGET,,,d) # if compiling in debug mode, append a "d" to the library name
+  TARGET = $$join(TARGET,,,d)   # Append a "d" to the library name for debug version
   QMAKE_TARGET_PRODUCT = "QCustomPlot (debug mode)"
   QMAKE_TARGET_DESCRIPTION = "Plotting library for Qt (debug mode)"
 } else {

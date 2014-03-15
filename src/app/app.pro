@@ -1,6 +1,4 @@
-QT += core gui xmlpatterns
-
-greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+QT += core gui widgets xmlpatterns
 
 TARGET = divast-tvd-gpu
 TEMPLATE = app

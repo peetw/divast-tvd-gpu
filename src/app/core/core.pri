@@ -1,11 +1,13 @@
 SOURCES += \
     core/main.cpp \
     core/XMLSchemaTest.cpp \
-    core/OpenCL.cpp
+    core/OpenCL.cpp \
+    core/FileIO.cpp
 
 HEADERS += \
     core/XMLSchemaTest.h \
-    core/OpenCL.h
+    core/OpenCL.h \
+    core/FileIO.h
 
 unix:INCLUDEPATH += /opt/AMDAPP/include
 win32:INCLUDEPATH += "C:\Program Files (x86)\AMD APP SDK\2.9\include"

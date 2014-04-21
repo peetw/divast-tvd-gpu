@@ -324,6 +324,9 @@
        </item>
        <item row="0" column="3" rowspan="2">
         <widget class="Line" name="line">
+         <property name="frameShadow">
+          <enum>QFrame::Raised</enum>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>

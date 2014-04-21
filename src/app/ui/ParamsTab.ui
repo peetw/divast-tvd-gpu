@@ -22,7 +22,7 @@
      <widget class="QWidget" name="scrollAreaWidgetContents">
       <property name="geometry">
        <rect>
-        <x>-130</x>
+        <x>-139</x>
         <y>0</y>
         <width>1019</width>
         <height>666</height>
@@ -506,6 +506,9 @@
        </item>
        <item row="0" column="6" rowspan="2">
         <widget class="Line" name="line_3">
+         <property name="frameShadow">
+          <enum>QFrame::Raised</enum>
+         </property>
          <property name="orientation">
           <enum>Qt::Vertical</enum>
          </property>

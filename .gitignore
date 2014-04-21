@@ -9,6 +9,7 @@ bin/
 obj/
 
 # Qt
+*.autosave
 *.pro.user
 builds/
 
